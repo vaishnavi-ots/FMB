@@ -1,7 +1,4 @@
-import {
-  parseAvlData as _parseAvlData,
-  bigtolittlejson as _bigtosmol,
-} from "./fmb225parser.js";
+import { parseAvlData as _parseAvlData } from "./fmb225parser.js";
 import { createServer } from "net";
 import { MongoClient } from "mongodb";
 
@@ -19,6 +16,7 @@ const validHexStrings = [
   "000f333533363931383434363636383039",
   "000f333533363931383434363736343835",
   "000f333533363931383434363830383931",
+  "000f333533373432333735313931313435",
 ];
 
 server.on("connection", function (sock) {
@@ -28,6 +26,7 @@ server.on("connection", function (sock) {
   sock.on("data", async function (data) {
     var newData = Buffer.from(data);
     const hexString = newData.toString("hex");
+    console.log(hexString);
     if (validHexStrings.includes(hexString)) {
       const now = new Date();
       const currentTime = now.toLocaleTimeString();
@@ -42,16 +41,12 @@ server.on("connection", function (sock) {
       const currentTime = now.toLocaleTimeString();
       console.log("Hex in at " + currentTime);
       const parsedResult = _parseAvlData(hexString);
-      const smolResult = _bigtosmol(parsedResult);
-      // console.log(smolResult);
       // console.log(JSON.stringify(parsedResult));
-      var json = {
-        timestamp: new Date(),
-        data: smolResult,
-      };
-      await client.connect();
-      const query = await client.db("FMB").collection("data").insertOne(json);
-      console.log(query);
+      // const query = await client
+      //   .db("FMB")
+      //   .collection("data")
+      //   .insertOne(parsedResult);
+      // console.log(query);
       var cnt = parsedResult.meta.avlCount;
       var cntstr = cnt.toString(16);
       const paddedHexString = cntstr.padStart(8, "0");

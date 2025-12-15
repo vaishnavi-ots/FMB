@@ -1,0 +1,15 @@
+{
+  "files": {
+    "main.css": "/static/css/main.e8f76376.css",
+    "main.js": "/static/js/main.ccf72b6c.js",
+    "static/media/mushroom.jpeg": "/static/media/mushroom.e8d88846f5a35ab22dd6.jpeg",
+    "static/media/Polyhouse.webp": "/static/media/Polyhouse.daebaa48822b0878b7be.webp",
+    "index.html": "/index.html",
+    "main.e8f76376.css.map": "/static/css/main.e8f76376.css.map",
+    "main.ccf72b6c.js.map": "/static/js/main.ccf72b6c.js.map"
+  },
+  "entrypoints": [
+    "static/css/main.e8f76376.css",
+    "static/js/main.ccf72b6c.js"
+  ]
+}
