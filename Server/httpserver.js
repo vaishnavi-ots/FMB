@@ -1,8 +1,15 @@
 // app.js
-const express = require("express");
+// const express = require("express");
+// const app = express();
+// const cors = require("cors");
+// let MongoClient = require("mongodb").MongoClient;
+// const client = new MongoClient("mongodb://148.135.137.244:26045/");
+
+import express from "express";
+import cors from "cors";
+import { MongoClient } from "mongodb";
+
 const app = express();
-const cors = require("cors");
-let MongoClient = require("mongodb").MongoClient;
 const client = new MongoClient("mongodb://148.135.137.244:26045/");
 
 // Middleware to parse JSON body
