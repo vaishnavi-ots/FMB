@@ -1,4 +1,7 @@
-import { parseAvlData as _parseAvlData } from "./fmb225parser.js";
+import {
+  parseAvlData as _parseAvlData,
+  bigtolittlejson as _bigtolittlejson,
+} from "./fmb225parser.js";
 import { createServer } from "net";
 import { MongoClient } from "mongodb";
 
@@ -26,7 +29,7 @@ server.on("connection", function (sock) {
   sock.on("data", async function (data) {
     var newData = Buffer.from(data);
     const hexString = newData.toString("hex");
-    console.log(hexString);
+    // console.log(hexString);
     if (validHexStrings.includes(hexString)) {
       const now = new Date();
       const currentTime = now.toLocaleTimeString();
@@ -40,21 +43,31 @@ server.on("connection", function (sock) {
       const now = new Date();
       const currentTime = now.toLocaleTimeString();
       console.log("Hex in at " + currentTime);
+
       const parsedResult = _parseAvlData(hexString);
-      // console.log(JSON.stringify(parsedResult));
-      // const query = await client
-      //   .db("FMB")
-      //   .collection("data")
-      //   .insertOne(parsedResult);
-      // console.log(query);
-      var cnt = parsedResult.meta.avlCount;
-      var cntstr = cnt.toString(16);
-      const paddedHexString = cntstr.padStart(8, "0");
-      // const hexResponseString1 = "0000000E";
-      const responseBuffer1 = Buffer.from(paddedHexString, "hex");
-      console.log("Out: ");
-      console.log(responseBuffer1);
-      sock.write(responseBuffer1);
+      const littleResult = _bigtolittlejson(parsedResult);
+      var json;
+      if (littleResult === null) {
+        console.log(
+          "Parsed result is null. Skipping database insertion and response."
+        );
+      } else {
+        json = {
+          timestamp: new Date(),
+          data: littleResult,
+        };
+        // console.log(JSON.stringify(parsedResult));
+        const query = await client.db("FMB").collection("data").insertOne(json);
+        console.log(query);
+        var cnt = parsedResult.meta.avlCount;
+        var cntstr = cnt.toString(16);
+        const paddedHexString = cntstr.padStart(8, "0");
+        // const hexResponseString1 = "0000000E";
+        const responseBuffer1 = Buffer.from(paddedHexString, "hex");
+        console.log("Out: ");
+        console.log(responseBuffer1);
+        sock.write(responseBuffer1);
+      }
     }
 
     // sockets.forEach(function (sock, index, array) {
