@@ -283,25 +283,99 @@ export function bigtolittlejson(largeNestedJson) {
   return dataarray;
 }
 
-function findValueByIdRecursive(obj, targetId) {
-  if (obj === null || typeof obj !== "object") return null;
+export function parseModbusresponse(hex) {
 
-  // If this object has id + value, check it
-  if (obj.id === targetId && "value" in obj) {
-    return obj.value;
+  // Convert hex → byte array
+  const bytes = hex.match(/.{2}/g).map(b => parseInt(b, 16));
+  let o = 0;
+
+  const read = len => {
+    const v = bytes.slice(o, o + len);
+    o += len;
+    return v;
+  };
+
+  const readInt = len =>
+    read(len).reduce((n, b) => (n << 8) | b, 0);
+
+  // -------- HEADER --------
+  const preamble   = readInt(4);
+  const dataLength = readInt(4);
+  const codecId    = readInt(1);
+  const commandQty = readInt(1);
+  const commandType= readInt(1);
+  const dataSize   = readInt(4);
+
+  // -------- MODBUS PAYLOAD --------
+  const modbus = read(dataSize);
+
+  const address     = modbus[0];
+  const functionCode = modbus[1];
+  const byteCount    = modbus[2];
+
+  const registerBytes = modbus.slice(3, 3 + byteCount);
+
+  const registers = [];
+  for (let i = 0; i < registerBytes.length; i += 2) {
+    registers.push({
+      index: i / 2,
+      hex: registerBytes
+        .slice(i, i + 2)
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join(""),
+      value: (registerBytes[i] << 8) | registerBytes[i + 1]
+    });
   }
 
-  // Otherwise, recursively search inside
-  for (const key in obj) {
-    const result = findValueByIdRecursive(obj[key], targetId);
-    if (result !== null) {
-      return result;
-    }
-  }
+  // -------- CRC --------
+  const modcrc = modbus.slice(9, 11);
+  const avlTail = readInt(1);
+  const avlcrc = readInt(4);
 
-  return null;
+  // -------- ENV VALUES (Temp / Hum / CO₂) --------
+  const get = (idx) => registers[idx]?.value ?? null;
+
+  const temperature_c     = get(0) !== null ? get(0) / 10 : null;
+  const humidity_percent  = get(1) !== null ? get(1) / 10 : null;
+  const co2_ppm           = get(2) !== null ? get(2) : null;
+
+  const env = {
+    temperature_c,
+    humidity_percent,
+    co2_ppm
+  };
+
+  // -------- RESULT --------
+  return {
+    header: {
+      preamble,
+      dataLength,
+      codecId,
+      commandQty,
+      commandType,
+      dataSize
+    },
+
+    modbus: {
+      raw: modbus.map(b => b.toString(16).padStart(2,"0")).join(""),
+      address ,
+      functionCode,
+      byteCount,
+      registerCount: registers.length,
+      registers
+    },
+
+    modcrc,
+    avlTail,
+    avlcrc,
+    env, 
+    parsedOk: o === bytes.length
+  };
 }
-// // Example usage:
+
+// Example usage:
+const modbusHex = "00000000000000130c01060000000b010306022f00f10515663d010000451e";
+console.log(JSON.stringify(parseModbusresponse(modbusHex), null, 2));
 // const hexData = "00000000000000608e01000001994cdfea58000000000000000000000000000000000000000e000500ef0000f00000150300c800004502000700b5000000b6000000422eff004300000044000000c900002a300000000200f100009dfd001000000000000000000100003afd";
 // const parsed = parseAvlData(hexData);
 // console.log(JSON.stringify(parsed, null, 2));
