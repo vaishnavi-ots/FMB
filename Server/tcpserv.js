@@ -1,4 +1,7 @@
-import { parseAvlData as _parseAvlData } from "./fmb225parser.js";
+import {
+  parseAvlData as _parseAvlData,
+  bigtolittlejson as _bigtolittlejson,
+} from "./fmb225parser.js";
 import { createServer } from "net";
 import { MongoClient } from "mongodb";
 
@@ -24,37 +27,64 @@ server.on("connection", function (sock) {
   sockets.push(sock);
 
   sock.on("data", async function (data) {
-    var newData = Buffer.from(data);
-    const hexString = newData.toString("hex");
-    console.log(hexString);
-    if (validHexStrings.includes(hexString)) {
-      const now = new Date();
-      const currentTime = now.toLocaleTimeString();
-      console.log("IMEI in at " + currentTime);
-      const hexResponseString = "01";
-      const responseBuffer = Buffer.from(hexResponseString, "hex");
-      console.log("Out: ");
-      console.log(responseBuffer);
-      sock.write(responseBuffer);
-    } else {
-      const now = new Date();
-      const currentTime = now.toLocaleTimeString();
-      console.log("Hex in at " + currentTime);
-      const parsedResult = _parseAvlData(hexString);
-      // console.log(JSON.stringify(parsedResult));
-      // const query = await client
-      //   .db("FMB")
-      //   .collection("data")
-      //   .insertOne(parsedResult);
-      // console.log(query);
-      var cnt = parsedResult.meta.avlCount;
-      var cntstr = cnt.toString(16);
-      const paddedHexString = cntstr.padStart(8, "0");
-      // const hexResponseString1 = "0000000E";
-      const responseBuffer1 = Buffer.from(paddedHexString, "hex");
-      console.log("Out: ");
-      console.log(responseBuffer1);
-      sock.write(responseBuffer1);
+    try {
+    console.log("Start here")
+      var newData = Buffer.from(data);
+      const hexString = newData.toString("hex");
+      console.log(hexString);
+      if (validHexStrings.includes(hexString)) {
+        const now = new Date();
+        const currentTime = now.toLocaleTimeString();
+        console.log("IMEI in at " + currentTime);
+        const hexResponseString = "01";
+        const responseBuffer = Buffer.from(hexResponseString, "hex");
+        console.log("Out: ");
+        console.log(responseBuffer);
+        sock.write(responseBuffer);
+      } else {
+        const now = new Date();
+        const currentTime = now.toLocaleTimeString();
+        console.log("Hex in at " + currentTime);
+
+        const parsedResult = _parseAvlData(hexString);
+        const littleResult = _bigtolittlejson(parsedResult);
+        var json;
+        if (littleResult === null) {
+          console.log(
+            "Parsed result is null. Skipping database insertion and response."
+          );
+        } else {
+          json = {
+            timestamp: new Date(),
+            data: littleResult,
+          };
+          // console.log(JSON.stringify(parsedResult));
+          const query = await client
+            .db("FMB")
+            .collection("data")
+            .insertOne(json);
+          console.log(query);
+          var cnt = parsedResult.meta.avlCount;
+          var cntstr = cnt.toString(16);
+          const paddedHexString = cntstr.padStart(8, "0");
+          // const hexResponseString1 = "0000000E";
+          const responseBuffer1 = Buffer.from(paddedHexString, "hex");
+          console.log("Out: ");
+          console.log(responseBuffer1);
+          sock.write(responseBuffer1);
+
+          const hexResponseStrings =
+            "00000000000000100C010E00000008010300000008440C0100001181";             //old one that got response
+            // "00000000000000100C010E0000000801030000000305CB0100001181";          //new one teltonika gave
+          const responseBuffers = Buffer.from(hexResponseStrings, "hex");
+          sock.write(responseBuffers);
+          console.log("RS485 REQ SENT ");
+          console.log(responseBuffers);
+        }
+      }
+    } catch (error) {
+      // Code to handle the error
+      console.error("An error occurred while processing data:", error);
     }
 
     // sockets.forEach(function (sock, index, array) {
