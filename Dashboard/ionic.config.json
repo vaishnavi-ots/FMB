@@ -1,0 +1,7 @@
+{
+  "name": "fmb-dash",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react"
+}
