@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./index.css";
+import CONFIG from "./config";
 
 export default function RoomDetails() {
   const location = useLocation();
@@ -11,7 +12,7 @@ export default function RoomDetails() {
     if (room?.room) {
       const fetchConfig = async () => {
         try {
-          const response = await fetch(`http://localhost:8888/api/room/${room.room}`);
+          const response = await fetch(`${CONFIG.BASE_IP}/api/room/${room.room}`);
           if (!response.ok) throw new Error("Room config not found");
           const data = await response.json();
 
@@ -144,7 +145,7 @@ export default function RoomDetails() {
     };
 
     try {
-      const response = await fetch(`http://localhost:8888/api/room/${room.room}`, {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/room/${room.room}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(configData),
