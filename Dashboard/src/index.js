@@ -6,6 +6,7 @@ import './index.css';
 import MushDash from './dash';
 import MushroomDashboard from './mushdash';
 import RoomDetails from './rooms';
+import CONFIG from "./config";
 
 
 function App() {
@@ -187,7 +188,7 @@ function App() {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8888/api/login', {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ loginType, identifier, password }),
@@ -235,7 +236,7 @@ function App() {
       return;
     }
     try {
-      const response = await fetch('http://localhost:8888/api/register', {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(registerData),

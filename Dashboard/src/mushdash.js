@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./index.css";
+import CONFIG from "./config";
 
 export default function MushroomDashboard() {
     const [rooms, setRooms] = useState([]);
@@ -10,7 +11,7 @@ export default function MushroomDashboard() {
     // Fetch room data from backend
     const fetchRooms = async () => {
       try {
-        const response = await fetch("http://localhost:8888/api/rooms");
+        const response = await fetch(`${CONFIG.BASE_IP}/api/rooms`);
         const data = await response.json();
         setRooms(data);
       } catch (error) {
