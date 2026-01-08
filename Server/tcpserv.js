@@ -28,7 +28,7 @@ server.on("connection", function (sock) {
 
   sock.on("data", async function (data) {
     try {
-    console.log("Start here")
+      console.log("Start here");
       var newData = Buffer.from(data);
       const hexString = newData.toString("hex");
       console.log(hexString);
@@ -74,8 +74,10 @@ server.on("connection", function (sock) {
           sock.write(responseBuffer1);
 
           const hexResponseStrings =
-            "00000000000000100C010E00000008010300000008440C0100001181";             //old one that got response
-            // "00000000000000100C010E0000000801030000000305CB0100001181";          //new one teltonika gave
+            // "00000000000000100C010E0000000801030000000305CB 0100001181";              //for slave ID 1
+            // "00000000000000100C010E0000000802030000000305F8 0100001181";          //for slave ID 2
+            // "00000000000000100C010E0000000803030000000304290100001181";              //for slave ID 3
+            "00000000000000100C010E00000008010620080019C2020100001181"; //for slave ID 1 display
           const responseBuffers = Buffer.from(hexResponseStrings, "hex");
           sock.write(responseBuffers);
           console.log("RS485 REQ SENT ");
