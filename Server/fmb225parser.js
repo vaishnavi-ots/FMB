@@ -280,7 +280,11 @@ export function bigtolittlejson(largeNestedJson) {
     }
   });
   // console.log(dataarray);
-  return dataarray;
+  if (dataarray.length === 0) {
+    return null;
+  } else {
+    return dataarray;
+  }
 }
 
 function findValueByIdRecursive(obj, targetId) {
@@ -391,8 +395,8 @@ export function parseModbusresponse(hex) {
 }
 
 // Example usage:
-const modbusHex = "00000000000000130c01060000000b020306021200ec04e6cedb010000451e";
-console.log(JSON.stringify(parseModbusresponse(modbusHex), null, 2));
+// const modbusHex = "00000000000000130c01060000000b020306021200ec04e6cedb010000451e";
+// console.log(JSON.stringify(parseModbusresponse(modbusHex), null, 2));
 // const hexData = "00000000000000608e01000001994cdfea58000000000000000000000000000000000000000e000500ef0000f00000150300c800004502000700b5000000b6000000422eff004300000044000000c900002a300000000200f100009dfd001000000000000000000100003afd";
 // const parsed = parseAvlData(hexData);
 // console.log(JSON.stringify(parsed, null, 2));
