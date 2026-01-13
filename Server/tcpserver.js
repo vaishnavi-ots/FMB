@@ -24,7 +24,6 @@ const validHexStrings = [
 ];
 
 server.on("connection", function (sock) {
-  // console.log("CONNECTED: " + sock.remoteAddress + ":" + sock.remotePort);
   sockets.push(sock);
 
   sock.on("data", async function (data) {
@@ -32,75 +31,97 @@ server.on("connection", function (sock) {
       console.log("Start here");
       var newData = Buffer.from(data);
       const hexString = newData.toString("hex");
-      // if (validHexStrings.includes(hexString)) {
-      //   const now = new Date();
-      //   const currentTime = now.toLocaleTimeString();
-      //   console.log("IMEI in at " + currentTime);
-      //   const hexResponseString = "01";
-      //   const responseBuffer = Buffer.from(hexResponseString, "hex");
-      //   console.log("Out: ");
-      //   console.log(responseBuffer);
-      //   sock.write(responseBuffer);
-      // } else {
-      //   const now = new Date();
-      //   const currentTime = now.toLocaleTimeString();
-      //   console.log("Hex in at " + currentTime);
-
-      //   const parsedResult = _parseAvlData(hexString);
-      //   const littleResult = _bigtolittlejson(parsedResult);
-      //   var json;
-      //   if (littleResult === null) {
-      //     console.log("not big json");
-      //     const parsedModbus = _parseModbusresponse(hexString);
-      //     console.log(parsedModbus);
-      //   } else {
-      //     json = {
-      //       timestamp: new Date(),
-      //       data: littleResult,
-      //     };
-      //     // console.log(JSON.stringify(parsedResult));
-      //     const query = await client
-      //       .db("FMB")
-      //       .collection("data")
-      //       .insertOne(json);
-      //     console.log(query);
-      //     var cnt = parsedResult.meta.avlCount;
-      //     var cntstr = cnt.toString(16);
-      //     const paddedHexString = cntstr.padStart(8, "0");
-      //     // const hexResponseString1 = "0000000E";
-      //     const responseBuffer1 = Buffer.from(paddedHexString, "hex");
-      //     console.log("Out: ");
-      //     console.log(responseBuffer1);
-      //     sock.write(responseBuffer1);
-
-      //     const hexResponseStrings =
-      //       // "00000000000000100C010E0000000801030000000305CB 0100001181";              //for slave ID 1
-      //       // "00000000000000100C010E0000000802030000000305F8 0100001181";          //for slave ID 2
-      //       // "00000000000000100C010E0000000803030000000304290100001181";              //for slave ID 3
-      //       "00000000000000100C010E00000008010620080019C2020100001181"; //for slave ID 1 display
-      //     const responseBuffers = Buffer.from(hexResponseStrings, "hex");
-      //     sock.write(responseBuffers);
-      //     console.log("RS485 REQ SENT ");
-      //     console.log(responseBuffers);
-      //   }
-      // }
       if (validHexStrings.includes(hexString)) {
-        console.log("Valid IMEI received.");
+        const now = new Date();
+        const currentTime = now.toLocaleTimeString();
+        console.log("IMEI in at " + currentTime);
+        const hexResponseString = "01";
+        const responseBuffer = Buffer.from(hexResponseString, "hex");
+        console.log("Out: ");
+        console.log(responseBuffer);
+        sock.write(responseBuffer);
       } else {
         if (hexString.length > 70) {
-          console.log("FMB data received.");
+          const now = new Date();
+          const currentTime = now.toLocaleTimeString();
+          console.log("FMB hex in at " + currentTime);
           const parsedResult = _parseAvlData(hexString);
           const littleResult = _bigtolittlejson(parsedResult);
-          console.log(littleResult);
+          let json = {
+            timestamp: new Date(),
+            data: littleResult,
+          };
+          const query = await client
+            .db("FMB")
+            .collection("data")
+            .insertOne(json);
+          var cnt = parsedResult.meta.avlCount;
+          var cntstr = cnt.toString(16);
+          const paddedHexString = cntstr.padStart(8, "0");
+          const responseBuffer1 = Buffer.from(paddedHexString, "hex");
+          console.log("Out: ");
+          console.log(responseBuffer1);
+          sock.write(responseBuffer1);
+          const hexResponseStrings =
+            "00000000000000100C010E0000000802030000000305F80100001181"; //for slave ID 2
+          const responseBuffers = Buffer.from(hexResponseStrings, "hex");
+          sock.write(responseBuffers);
+          console.log("RS485 REQ SENT TO 2 ");
+          console.log(responseBuffers);
+
+          const hexResponseStringss =
+            "00000000000000100C010E0000000803030000000304290100001181"; //for slave ID 3
+          const responseBufferss = Buffer.from(hexResponseStringss, "hex");
+          sock.write(responseBufferss);
+          console.log("RS485 REQ SENT TO 3 ");
+          console.log(responseBufferss);
         } else if (hexString.length < 70) {
-          console.log("RS485 data received.");
+          const now = new Date();
+          const currentTime = now.toLocaleTimeString();
+          console.log("RS485 hex in at " + currentTime);
           const parsedModbus = _parseModbusresponse(hexString);
-          console.log(parsedModbus.modbus.address);
           if (
             parsedModbus.modbus.address === 2 ||
             parsedModbus.modbus.address === 3
           ) {
             console.log("RS485 response from sensors received.");
+            let temp = parsedModbus.env.temperature_c;
+            let hum = parsedModbus.env.humidity_percent;
+            let co2 = parsedModbus.env.co2_ppm;
+            temp = Math.round(temp);
+            hum = Math.round(hum);
+            co2 = Math.round(co2);
+
+            let temphex = temp.toString(16).padStart(4, "0");
+            let humhex = hum.toString(16).padStart(4, "0");
+            let co2hex = co2.toString(16).padStart(4, "0");
+
+            let tempmodbus = "01 06 20 06 " + temphex;
+            let hummodbus = "01 06 20 07 " + humhex;
+            let co2modbus = "01 06 20 08 " + co2hex;
+
+            const tempfmb = crc16Modbus(tempmodbus);
+            const humfmb = crc16Modbus(hummodbus);
+            const co2fmb = crc16Modbus(co2modbus);
+
+            const tempoutput = tempmodbus + " " + tempfmb.modbusFormat;
+            let tempnoSpaces = tempoutput.replace(/\s/g, "");
+            const tempresponseBuffer = Buffer.from(tempnoSpaces, "hex");
+            sock.write(tempresponseBuffer);
+
+            const humoutput = hummodbus + " " + humfmb.modbusFormat;
+            let humnoSpaces = humoutput.replace(/\s/g, "");
+            const humresponseBuffer = Buffer.from(humnoSpaces, "hex");
+            sock.write(humresponseBuffer);
+
+            const cotwooutput = co2modbus + " " + co2fmb.modbusFormat;
+            let cotwonoSpaces = cotwooutput.replace(/\s/g, "");
+            const cotworesponseBuffer = Buffer.from(cotwonoSpaces, "hex");
+            sock.write(cotworesponseBuffer);
+            console.log("Following sensor information sent to display");
+            console.log("Temperature : " + tempnoSpaces);
+            console.log("Humidity    : " + humnoSpaces);
+            console.log("Co2         : " + cotwonoSpaces);
           } else if (parsedModbus.modbus.address === 1) {
             console.log("RS485 response from display received.");
           } else {
@@ -111,20 +132,8 @@ server.on("connection", function (sock) {
         }
       }
     } catch (error) {
-      // Code to handle the error
       console.error("An error occurred while processing data:", error);
     }
-
-    // sockets.forEach(function (sock, index, array) {
-    // sock.write(
-    //   sock.remoteAddress +
-    //     ":" +
-    //     sock.remotePort +
-    //     " said " +
-    //     "Thank you" +
-    //     "\n"
-    // );
-    // });
   });
 
   sock.on("close", function (data) {
@@ -138,3 +147,39 @@ server.on("connection", function (sock) {
     console.log("CLOSED: " + sock.remoteAddress + " " + sock.remotePort);
   });
 });
+
+function crc16Modbus(hexString) {
+  // Remove spaces and split into bytes
+  const bytes = hexString
+    .trim()
+    .split(/\s+/)
+    .map((b) => parseInt(b, 16));
+
+  let crc = 0xffff;
+
+  for (let byte of bytes) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i++) {
+      if (crc & 0x0001) {
+        crc = (crc >> 1) ^ 0xa001;
+      } else {
+        crc >>= 1;
+      }
+    }
+  }
+
+  // Return low byte first, high byte second (Modbus format)
+  const lowByte = crc & 0xff;
+  const highByte = (crc >> 8) & 0xff;
+
+  return {
+    crc: crc.toString(16).toUpperCase().padStart(4, "0"),
+    modbusFormat: `${lowByte
+      .toString(16)
+      .toUpperCase()
+      .padStart(2, "0")} ${highByte
+      .toString(16)
+      .toUpperCase()
+      .padStart(2, "0")}`,
+  };
+}

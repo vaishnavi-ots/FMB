@@ -9,7 +9,7 @@ const host = "127.0.0.1";
 // const sampleHexData =
 //   "00000000000000608e01000001994cdfea58000000000000000000000000000000000000000e000500ef0000f00000150300c800004502000700b5000000b6000000422eff004300000044000000c900002a300000000200f100009dfd001000000000000000000100003afd"; // FMB sample data
 const sampleHexData =
-  "00000000000000130c01060000000b010306021200ec04e6cedb010000451e"; // RS485 sample data
+  "00000000000000130c01060000000b020306022f00f10515663d010000451e"; // RS485 sample data
 const buffer = Buffer.from(sampleHexData, "hex");
 client.connect(port, host, function () {
   console.log("Connected");
@@ -17,7 +17,7 @@ client.connect(port, host, function () {
 });
 
 client.on("data", function (data) {
-  console.log("Server Says : " + data);
+  console.log(data);
 });
 client.on("close", function () {
   console.log("Connection closed");
