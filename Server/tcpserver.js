@@ -106,18 +106,34 @@ server.on("connection", function (sock) {
 
             const tempoutput = tempmodbus + " " + tempfmb.modbusFormat;
             let tempnoSpaces = tempoutput.replace(/\s/g, "");
-            const tempresponseBuffer = Buffer.from(tempnoSpaces, "hex");
+            let fulltempcom =
+              "00000000000000130c01060000000b" +
+              tempnoSpaces +
+              "15663d010000451e";
+            const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
             sock.write(tempresponseBuffer);
+            console.log("fulltempcom: " + fulltempcom);
 
             const humoutput = hummodbus + " " + humfmb.modbusFormat;
             let humnoSpaces = humoutput.replace(/\s/g, "");
-            const humresponseBuffer = Buffer.from(humnoSpaces, "hex");
+            let fullhumcom =
+              "00000000000000130c01060000000b" +
+              humnoSpaces +
+              "15663d010000451e";
+            const humresponseBuffer = Buffer.from(fullhumcom, "hex");
             sock.write(humresponseBuffer);
+            console.log("fullhumcom: " + fullhumcom);
 
             const cotwooutput = co2modbus + " " + co2fmb.modbusFormat;
             let cotwonoSpaces = cotwooutput.replace(/\s/g, "");
-            const cotworesponseBuffer = Buffer.from(cotwonoSpaces, "hex");
+            let fullcotwocom =
+              "00000000000000130c01060000000b" +
+              cotwonoSpaces +
+              "15663d010000451e";
+            const cotworesponseBuffer = Buffer.from(fullcotwocom, "hex");
             sock.write(cotworesponseBuffer);
+            console.log("fullcotwocom: " + fullcotwocom);
+
             console.log("Following sensor information sent to display");
             console.log("Temperature : " + tempnoSpaces);
             console.log("Humidity    : " + humnoSpaces);
