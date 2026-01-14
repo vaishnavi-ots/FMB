@@ -112,7 +112,6 @@ server.on("connection", function (sock) {
               "15663d010000451e";
             const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
             sock.write(tempresponseBuffer);
-            console.log("fulltempcom: " + fulltempcom);
 
             const humoutput = hummodbus + " " + humfmb.modbusFormat;
             let humnoSpaces = humoutput.replace(/\s/g, "");
@@ -122,7 +121,6 @@ server.on("connection", function (sock) {
               "15663d010000451e";
             const humresponseBuffer = Buffer.from(fullhumcom, "hex");
             sock.write(humresponseBuffer);
-            console.log("fullhumcom: " + fullhumcom);
 
             const cotwooutput = co2modbus + " " + co2fmb.modbusFormat;
             let cotwonoSpaces = cotwooutput.replace(/\s/g, "");
@@ -132,12 +130,11 @@ server.on("connection", function (sock) {
               "15663d010000451e";
             const cotworesponseBuffer = Buffer.from(fullcotwocom, "hex");
             sock.write(cotworesponseBuffer);
-            console.log("fullcotwocom: " + fullcotwocom);
 
             console.log("Following sensor information sent to display");
-            console.log("Temperature : " + tempnoSpaces);
-            console.log("Humidity    : " + humnoSpaces);
-            console.log("Co2         : " + cotwonoSpaces);
+            console.log("Temperature : " + fulltempcom);
+            console.log("Humidity    : " + fullhumcom);
+            console.log("Co2         : " + fullcotwocom);
           } else if (parsedModbus.modbus.address === 1) {
             console.log("RS485 response from display received.");
           } else {
