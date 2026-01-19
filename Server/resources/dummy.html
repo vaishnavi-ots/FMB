@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Environment Dashboard</title>
+    <style>
+      /* Force exact resolution */
+      html,
+      body {
+        width: 800px;
+        height: 480px;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        font-family: Arial, Helvetica, sans-serif;
+        background-color: #1e1e2f;
+        color: #ffffff;
+      }
+
+      .dashboard {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        padding: 20px;
+        box-sizing: border-box;
+        gap: 20px;
+      }
+
+      .panel {
+        flex: 1;
+        background-color: #2a2a3d;
+        border-radius: 12px;
+        padding: 20px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
+      }
+
+      .panel h2 {
+        text-align: center;
+        margin: 0 0 10px 0;
+        font-size: 26px;
+        letter-spacing: 1px;
+      }
+
+      .metric {
+        background-color: #3a3a55;
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+      }
+
+      .metric .label {
+        font-size: 18px;
+        opacity: 0.8;
+      }
+
+      .metric .value {
+        font-size: 42px;
+        font-weight: bold;
+        margin-top: 5px;
+      }
+
+      .unit {
+        font-size: 20px;
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard">
+      <!-- Sensor Set 1 -->
+      <div class="panel">
+        <h2>Sensor 1</h2>
+
+        <div class="metric">
+          <div class="label">Temperature</div>
+          <div class="value">22.5 <span class="unit">°C</span></div>
+        </div>
+
+        <div class="metric">
+          <div class="label">Humidity</div>
+          <div class="value">48 <span class="unit">%</span></div>
+        </div>
+
+        <div class="metric">
+          <div class="label">CO₂</div>
+          <div class="value">620 <span class="unit">ppm</span></div>
+        </div>
+      </div>
+
+      <!-- Sensor Set 2 -->
+      <div class="panel">
+        <h2>Sensor 2</h2>
+
+        <div class="metric">
+          <div class="label">Temperature</div>
+          <div class="value">24.1 <span class="unit">°C</span></div>
+        </div>
+
+        <div class="metric">
+          <div class="label">Humidity</div>
+          <div class="value">52 <span class="unit">%</span></div>
+        </div>
+
+        <div class="metric">
+          <div class="label">CO₂</div>
+          <div class="value">710 <span class="unit">ppm</span></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

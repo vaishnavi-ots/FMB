@@ -34,7 +34,7 @@ function crc16Modbus(hexString) {
   };
 }
 
-const input = "01 06 20 06 003B";
+const input = "01 06 20 11 15 64";
 const result = crc16Modbus(input);
 const output = input + " " + result.modbusFormat;
 let noSpaces = output.replace(/\s/g, "");

@@ -80,11 +80,8 @@ server.on("connection", function (sock) {
           const currentTime = now.toLocaleTimeString();
           console.log("RS485 hex in at " + currentTime);
           const parsedModbus = _parseModbusresponse(hexString);
-          if (
-            parsedModbus.modbus.address === 2 ||
-            parsedModbus.modbus.address === 3
-          ) {
-            console.log("RS485 response from sensors received.");
+          if (parsedModbus.modbus.address === 2) {
+            console.log("RS485 response from sensor-2 received.");
             let temp = parsedModbus.env.temperature_c;
             let hum = parsedModbus.env.humidity_percent;
             let co2 = parsedModbus.env.co2_ppm;
@@ -99,6 +96,58 @@ server.on("connection", function (sock) {
             let tempmodbus = "01 06 20 06 " + temphex;
             let hummodbus = "01 06 20 07 " + humhex;
             let co2modbus = "01 06 20 08 " + co2hex;
+
+            const tempfmb = crc16Modbus(tempmodbus);
+            const humfmb = crc16Modbus(hummodbus);
+            const co2fmb = crc16Modbus(co2modbus);
+
+            const tempoutput = tempmodbus + " " + tempfmb.modbusFormat;
+            let tempnoSpaces = tempoutput.replace(/\s/g, "");
+            let fulltempcom =
+              "00000000000000130c01060000000b" +
+              tempnoSpaces +
+              "15663d010000451e";
+            const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
+            sock.write(tempresponseBuffer);
+
+            const humoutput = hummodbus + " " + humfmb.modbusFormat;
+            let humnoSpaces = humoutput.replace(/\s/g, "");
+            let fullhumcom =
+              "00000000000000130c01060000000b" +
+              humnoSpaces +
+              "15663d010000451e";
+            const humresponseBuffer = Buffer.from(fullhumcom, "hex");
+            sock.write(humresponseBuffer);
+
+            const cotwooutput = co2modbus + " " + co2fmb.modbusFormat;
+            let cotwonoSpaces = cotwooutput.replace(/\s/g, "");
+            let fullcotwocom =
+              "00000000000000130c01060000000b" +
+              cotwonoSpaces +
+              "15663d010000451e";
+            const cotworesponseBuffer = Buffer.from(fullcotwocom, "hex");
+            sock.write(cotworesponseBuffer);
+
+            console.log("Following sensor information sent to display");
+            console.log("Temperature : " + fulltempcom);
+            console.log("Humidity    : " + fullhumcom);
+            console.log("Co2         : " + fullcotwocom);
+          } else if (parsedModbus.modbus.address === 3) {
+            console.log("RS485 response from sensors received.");
+            let temp = parsedModbus.env.temperature_c;
+            let hum = parsedModbus.env.humidity_percent;
+            let co2 = parsedModbus.env.co2_ppm;
+            temp = Math.round(temp);
+            hum = Math.round(hum);
+            co2 = Math.round(co2);
+
+            let temphex = temp.toString(16).padStart(4, "0");
+            let humhex = hum.toString(16).padStart(4, "0");
+            let co2hex = co2.toString(16).padStart(4, "0");
+
+            let tempmodbus = "01 06 20 09 " + temphex;
+            let hummodbus = "01 06 20 10 " + humhex;
+            let co2modbus = "01 06 20 11 " + co2hex;
 
             const tempfmb = crc16Modbus(tempmodbus);
             const humfmb = crc16Modbus(hummodbus);
