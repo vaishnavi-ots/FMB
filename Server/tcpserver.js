@@ -69,12 +69,12 @@ server.on("connection", function (sock) {
           console.log("RS485 REQ SENT TO 2 ");
           console.log(responseBuffers);
 
-          const hexResponseStringss =
-            "00000000000000100C010E0000000803030000000304290100001181"; //for slave ID 3
-          const responseBufferss = Buffer.from(hexResponseStringss, "hex");
-          sock.write(responseBufferss);
-          console.log("RS485 REQ SENT TO 3 ");
-          console.log(responseBufferss);
+          // const hexResponseStringss =
+          //   "00000000000000100C010E0000000803030000000304290100001181"; //for slave ID 3
+          // const responseBufferss = Buffer.from(hexResponseStringss, "hex");
+          // sock.write(responseBufferss);
+          // console.log("RS485 REQ SENT TO 3 ");
+          // console.log(responseBufferss);
         } else if (hexString.length < 70) {
           const now = new Date();
           const currentTime = now.toLocaleTimeString();
