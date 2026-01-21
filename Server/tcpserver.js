@@ -69,12 +69,14 @@ server.on("connection", function (sock) {
           console.log("RS485 REQ SENT TO 2 ");
           console.log(responseBuffers);
 
-          // const hexResponseStringss =
-          //   "00000000000000100C010E0000000803030000000304290100001181"; //for slave ID 3
-          // const responseBufferss = Buffer.from(hexResponseStringss, "hex");
-          // sock.write(responseBufferss);
-          // console.log("RS485 REQ SENT TO 3 ");
-          // console.log(responseBufferss);
+          const response = await processClientRequest(data);
+
+          const hexResponseStringss =
+            "00000000000000100C010E0000000803030000000304290100001181"; //for slave ID 3
+          const responseBufferss = Buffer.from(hexResponseStringss, "hex");
+          sock.write(responseBufferss);
+          console.log("RS485 REQ SENT TO 3 ");
+          console.log(responseBufferss);
         } else if (hexString.length < 70) {
           const now = new Date();
           const currentTime = now.toLocaleTimeString();
@@ -109,7 +111,7 @@ server.on("connection", function (sock) {
               "15663d010000451e";
             const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
             sock.write(tempresponseBuffer);
-
+            const response = await processClientRequest(data);
             const humoutput = hummodbus + " " + humfmb.modbusFormat;
             let humnoSpaces = humoutput.replace(/\s/g, "");
             let fullhumcom =
@@ -118,7 +120,7 @@ server.on("connection", function (sock) {
               "15663d010000451e";
             const humresponseBuffer = Buffer.from(fullhumcom, "hex");
             sock.write(humresponseBuffer);
-
+            const responsee = await processClientRequest(data);
             const cotwooutput = co2modbus + " " + co2fmb.modbusFormat;
             let cotwonoSpaces = cotwooutput.replace(/\s/g, "");
             let fullcotwocom =
@@ -161,7 +163,7 @@ server.on("connection", function (sock) {
               "15663d010000451e";
             const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
             sock.write(tempresponseBuffer);
-
+            const response = await processClientRequest(data);
             const humoutput = hummodbus + " " + humfmb.modbusFormat;
             let humnoSpaces = humoutput.replace(/\s/g, "");
             let fullhumcom =
@@ -170,7 +172,7 @@ server.on("connection", function (sock) {
               "15663d010000451e";
             const humresponseBuffer = Buffer.from(fullhumcom, "hex");
             sock.write(humresponseBuffer);
-
+            const responsee = await processClientRequest(data);
             const cotwooutput = co2modbus + " " + co2fmb.modbusFormat;
             let cotwonoSpaces = cotwooutput.replace(/\s/g, "");
             let fullcotwocom =
@@ -244,4 +246,13 @@ function crc16Modbus(hexString) {
       .toUpperCase()
       .padStart(2, "0")}`,
   };
+}
+
+async function processClientRequest(requestData) {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      // Simulate network delay
+      resolve(`Server processed: ${requestData.toUpperCase()}`);
+    }, 500);
+  });
 }

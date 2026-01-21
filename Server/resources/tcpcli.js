@@ -2,8 +2,8 @@
 import net from "net";
 const client = new net.Socket();
 const port = 4325;
-const host = "127.0.0.1";
-// const host = "148.135.137.244";
+// const host = "127.0.0.1";
+const host = "148.135.137.244";
 // const host = "testserv.ortusolis.in";
 // const sampleHexData = "000f333533373432333735313931313435"; // IMEI sample data
 // const sampleHexData =
