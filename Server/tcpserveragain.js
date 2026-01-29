@@ -103,9 +103,7 @@ server.on("connection", function (sock) {
             let tempnoSpaces = tempoutput.replace(/\s/g, "");
 
             let fulltempcom =
-              "00000000000000130c01060000000b" +
-              tempnoSpaces +
-              "15663d010000451e";
+              "00000000000000180C01060000000F" + tempnoSpaces + "016AB6036D";
             const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
             sock.write(tempresponseBuffer);
 
@@ -132,9 +130,7 @@ server.on("connection", function (sock) {
             let tempnoSpaces = tempoutput.replace(/\s/g, "");
 
             let fulltempcom =
-              "00000000000000130c01060000000b" +
-              tempnoSpaces +
-              "15663d010000451e";
+              "00000000000000180C01060000000F" + tempnoSpaces + "016AB6036D";
             const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
             sock.write(tempresponseBuffer);
 

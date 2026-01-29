@@ -51,7 +51,7 @@ server.on("connection", function (sock) {
         var json;
         if (littleResult === null) {
           console.log(
-            "Parsed result is null. Skipping database insertion and response."
+            "Parsed result is null. Skipping database insertion and response.",
           );
         } else {
           json = {
@@ -74,10 +74,11 @@ server.on("connection", function (sock) {
           sock.write(responseBuffer1);
 
           const hexResponseStrings =
-            // "00000000000000100C010E0000000801030000000305CB 0100001181";              //for slave ID 1
-            // "00000000000000100C010E0000000802030000000305F8 0100001181";          //for slave ID 2
-            // "00000000000000100C010E0000000803030000000304290100001181";              //for slave ID 3
-            "00000000000000100C010E00000008010620080019C2020100001181"; //for slave ID 1 display
+            // "00000000000000100C010E0000000801030000000305CB0100001181";            //for slave ID 1
+            // "00000000000000100C010E0000000802030000000305F80100001181";            //for slave ID 2
+            // "00000000000000100C010E0000000803030000000304290100001181";            //for slave ID 3
+            // "00000000000000100C010E00000008010620080019C2020100001181";            //for slave ID 1 display
+            "00000000000000180C01060000000F01102006000306002000210022FC8B016AB6036D"; //for slave ID 1 display with multiple parameters
           const responseBuffers = Buffer.from(hexResponseStrings, "hex");
           sock.write(responseBuffers);
           console.log("RS485 REQ SENT ");
