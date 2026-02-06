@@ -6,10 +6,12 @@ import {
 import { createServer } from "net";
 import { MongoClient } from "mongodb";
 
-const client = new MongoClient("mongodb://127.0.0.1:26045/");
+// const client = new MongoClient("mongodb://127.0.0.1:26045/");
+const client = new MongoClient("mongodb://testserv.ortusolis.in:26045/");
 const port = 4325;
 const host = "127.0.0.1";
 // const host = "148.135.137.244";
+// const host = "82.29.166.34";
 const server = createServer();
 server.listen(port, host, () => {
   console.log("TCP Server is running on port " + port + ".");
@@ -28,7 +30,9 @@ server.on("connection", function (sock) {
 
   sock.on("data", async function (data) {
     try {
-      console.log("Start here");
+      console.log(
+        "Start here-----------------------------------------------------------------",
+      );
       var newData = Buffer.from(data);
       const hexString = newData.toString("hex");
       if (validHexStrings.includes(hexString)) {
@@ -84,58 +88,34 @@ server.on("connection", function (sock) {
           const parsedModbus = _parseModbusresponse(hexString);
           if (parsedModbus.modbus.address === 2) {
             console.log("RS485 response from sensor-2 received.");
-            let temp = parsedModbus.env.temperature_c;
-            let hum = parsedModbus.env.humidity_percent;
-            let co2 = parsedModbus.env.co2_ppm;
-            temp = Math.round(temp);
-            hum = Math.round(hum);
-            co2 = Math.round(co2);
 
-            let temphex = temp.toString(16).padStart(4, "0");
-            let humhex = hum.toString(16).padStart(4, "0");
-            let co2hex = co2.toString(16).padStart(4, "0");
+            const fullfmbcom = await msggen(
+              parsedModbus.env.temperature_c,
+              parsedModbus.env.humidity_percent,
+              parsedModbus.env.co2_ppm,
+              parsedModbus.modbus.address,
+            );
 
-            let fullmodbus =
-              "01 10 20 06 00 03 06 " + temphex + humhex + co2hex;
-
-            const fullfmb = crc16Modbus(fullmodbus);
-            const tempoutput = fullmodbus + " " + fullfmb.modbusFormat;
-            let tempnoSpaces = tempoutput.replace(/\s/g, "");
-
-            let fulltempcom =
-              "00000000000000180C01060000000F" + tempnoSpaces + "016AB6036D";
-            const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
+            const tempresponseBuffer = Buffer.from(fullfmbcom, "hex");
             sock.write(tempresponseBuffer);
 
             console.log("Following sensor information sent to display");
-            console.log("Modbus command : " + fulltempcom);
+            console.log("Modbus command : " + fullfmbcom);
           } else if (parsedModbus.modbus.address === 3) {
-            console.log("RS485 response from sensors received.");
-            let temp = parsedModbus.env.temperature_c;
-            let hum = parsedModbus.env.humidity_percent;
-            let co2 = parsedModbus.env.co2_ppm;
-            temp = Math.round(temp);
-            hum = Math.round(hum);
-            co2 = Math.round(co2);
+            console.log("RS485 response from sensor-3 received.");
 
-            let temphex = temp.toString(16).padStart(4, "0");
-            let humhex = hum.toString(16).padStart(4, "0");
-            let co2hex = co2.toString(16).padStart(4, "0");
+            const fullfmbcom = await msggen(
+              parsedModbus.env.temperature_c,
+              parsedModbus.env.humidity_percent,
+              parsedModbus.env.co2_ppm,
+              parsedModbus.modbus.address,
+            );
 
-            let fullmodbus =
-              "01 10 20 09 00 03 06 " + temphex + humhex + co2hex;
-
-            const fullfmb = crc16Modbus(fullmodbus);
-            const tempoutput = fullmodbus + " " + fullfmb.modbusFormat;
-            let tempnoSpaces = tempoutput.replace(/\s/g, "");
-
-            let fulltempcom =
-              "00000000000000180C01060000000F" + tempnoSpaces + "016AB6036D";
-            const tempresponseBuffer = Buffer.from(fulltempcom, "hex");
+            const tempresponseBuffer = Buffer.from(fullfmbcom, "hex");
             sock.write(tempresponseBuffer);
 
             console.log("Following sensor information sent to display");
-            console.log("Modbus command : " + fulltempcom);
+            console.log("Modbus command : " + fullfmbcom);
           } else if (parsedModbus.modbus.address === 1) {
             console.log("RS485 response from display received.");
           } else {
@@ -162,18 +142,18 @@ server.on("connection", function (sock) {
   });
 });
 
-function crc16Modbus(hexString) {
-  // Remove spaces and split into bytes
-  const bytes = hexString
-    .trim()
-    .split(/\s+/)
-    .map((b) => parseInt(b, 16));
+function crc16Modbus(hex) {
+  if (hex.length % 2 !== 0) {
+    throw new Error("Invalid hex string length");
+  }
 
   let crc = 0xffff;
 
-  for (let byte of bytes) {
+  for (let i = 0; i < hex.length; i += 2) {
+    const byte = parseInt(hex.substr(i, 2), 16);
     crc ^= byte;
-    for (let i = 0; i < 8; i++) {
+
+    for (let j = 0; j < 8; j++) {
       if (crc & 0x0001) {
         crc = (crc >> 1) ^ 0xa001;
       } else {
@@ -182,27 +162,66 @@ function crc16Modbus(hexString) {
     }
   }
 
-  // Return low byte first, high byte second (Modbus format)
-  const lowByte = crc & 0xff;
-  const highByte = (crc >> 8) & 0xff;
+  // Modbus RTU requires low byte first
+  const crcLow = (crc & 0xff).toString(16).padStart(2, "0");
+  const crcHigh = ((crc >> 8) & 0xff).toString(16).padStart(2, "0");
 
-  return {
-    crc: crc.toString(16).toUpperCase().padStart(4, "0"),
-    modbusFormat: `${lowByte
-      .toString(16)
-      .toUpperCase()
-      .padStart(2, "0")} ${highByte
-      .toString(16)
-      .toUpperCase()
-      .padStart(2, "0")}`,
-  };
+  return hex + crcLow + crcHigh;
+}
+
+function crc16Fmb(buffer) {
+  let crc = 0x0000;
+  const poly = 0xa001; // reversed 0x8005
+
+  for (let b of buffer) {
+    crc ^= b;
+
+    for (let i = 0; i < 8; i++) {
+      if (crc & 0x0001) {
+        crc = (crc >> 1) ^ poly;
+      } else {
+        crc >>= 1;
+      }
+    }
+  }
+
+  return crc & 0xffff;
 }
 
 async function processClientRequest(requestData) {
   return new Promise((resolve) => {
     setTimeout(() => {
       // Simulate network delay
-      resolve(`Server processed: ${requestData.toUpperCase()}`);
+      resolve(`Server processed delay`);
     }, 500);
   });
+}
+
+async function msggen(temp, hum, co2, address) {
+  temp = Math.round(temp);
+  hum = Math.round(hum);
+  co2 = Math.round(co2);
+
+  let temphex = temp.toString(16).padStart(4, "0");
+  let humhex = hum.toString(16).padStart(4, "0");
+  let co2hex = co2.toString(16).padStart(4, "0");
+  let startadd = "";
+  if (address === 2) {
+    startadd = "20 06";
+  } else if (address === 3) {
+    startadd = "20 09";
+  }
+  let fullmodbus =
+    "01 10 " + startadd + " 00 03 06 " + temphex + humhex + co2hex;
+  fullmodbus = fullmodbus.replace(/\s/g, "");
+  const fullmodcrc = crc16Modbus(fullmodbus);
+
+  let halffmb = "0C010E0000000F" + fullmodcrc + "01";
+  const buffer = Buffer.from(
+    halffmb.match(/.{2}/g).map((x) => parseInt(x, 16)),
+  );
+  const fmbcrcgen = crc16Fmb(buffer);
+  let fmbcrc = fmbcrcgen.toString(16).padStart(8, "0").toUpperCase();
+  let fullfmbcom = "0000000000000017" + halffmb + fmbcrc;
+  return fullfmbcom;
 }

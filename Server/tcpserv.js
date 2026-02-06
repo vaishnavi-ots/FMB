@@ -5,10 +5,12 @@ import {
 import { createServer } from "net";
 import { MongoClient } from "mongodb";
 
-const client = new MongoClient("mongodb://127.0.0.1:26045/");
+// const client = new MongoClient("mongodb://127.0.0.1:26045/");
+const client = new MongoClient("mongodb://testserv.ortusolis.in:26045/");
 const port = 4325;
 // const host = "127.0.0.1";
-const host = "148.135.137.244";
+// const host = "148.135.137.244";
+const host = "82.29.166.34";
 const server = createServer();
 server.listen(port, host, () => {
   console.log("TCP Server is running on port " + port + ".");
@@ -78,7 +80,7 @@ server.on("connection", function (sock) {
             // "00000000000000100C010E0000000802030000000305F80100001181";            //for slave ID 2
             // "00000000000000100C010E0000000803030000000304290100001181";            //for slave ID 3
             // "00000000000000100C010E00000008010620080019C2020100001181";            //for slave ID 1 display
-            "00000000000000180C01060000000F01102006000306002000210022FC8B016AB6036D"; //for slave ID 1 display with multiple parameters
+            "00000000000000170C010E0000000F01102006000306002000210022FC8B0100007420"; //for slave ID 1 display with multiple parameters
           const responseBuffers = Buffer.from(hexResponseStrings, "hex");
           sock.write(responseBuffers);
           console.log("RS485 REQ SENT ");
