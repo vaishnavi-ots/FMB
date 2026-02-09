@@ -9,9 +9,9 @@ import { MongoClient } from "mongodb";
 // const client = new MongoClient("mongodb://127.0.0.1:26045/");
 const client = new MongoClient("mongodb://testserv.ortusolis.in:26045/");
 const port = 4325;
-const host = "127.0.0.1";
+// const host = "127.0.0.1";
 // const host = "148.135.137.244";
-// const host = "82.29.166.34";
+const host = "82.29.166.34";
 const server = createServer();
 server.listen(port, host, () => {
   console.log("TCP Server is running on port " + port + ".");
@@ -120,6 +120,7 @@ server.on("connection", function (sock) {
             console.log("RS485 response from display received.");
           } else {
             console.log("RS485 response from unknown device.");
+            console.log(hexString);
           }
         } else {
           console.log("Unknown data format received. Not FMB or RS485.");
