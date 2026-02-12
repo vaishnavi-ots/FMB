@@ -77,7 +77,7 @@ function appendModbusCRC(hex) {
   return hex + crcLow + crcHigh;
 }
 
-const frame = "020300000003";
+const frame = "0203000000018439";
 const fullFrame = appendModbusCRC(frame);
 
 console.log(fullFrame);

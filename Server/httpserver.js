@@ -16,6 +16,32 @@ const client = new MongoClient("mongodb://148.135.137.244:26045/");
 app.use(cors());
 app.use(express.json());
 
+app.post("/api/register", async (req, res) => {
+  try {
+    const { name, email, phone, password } = req.body;
+    if (!name || !email || !phone || !password) {
+      return res
+        .status(400)
+        .json({ success: false, message: "All fields are required" });
+    } else {
+      const storeInDb = await client.db("FMB").collection("Users").updateOne(
+        { email: email },
+        { $set: req.body },
+        {
+          upsert: true,
+        },
+      );
+      console.log("User registration result:", storeInDb);
+      if (storeInDb.acknowledged) {
+        res.json({ success: true, message: "Registration successful!" });
+      }
+    }
+  } catch (error) {
+    console.error("Error during registration:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
 // Temporary mock user
 const users = [
   { email: "user@example.com", password: "1234" },
@@ -27,7 +53,7 @@ app.post("/api/login", (req, res) => {
   const { loginType, identifier, password } = req.body;
 
   const user = users.find(
-    (u) => u[loginType] === identifier && u.password === password
+    (u) => u[loginType] === identifier && u.password === password,
   );
 
   if (user) {
@@ -37,33 +63,6 @@ app.post("/api/login", (req, res) => {
       .status(401)
       .json({ success: false, message: "Invalid credentials" });
   }
-});
-
-app.post("/api/register", (req, res) => {
-  const { name, email, phone, password } = req.body;
-
-  if (!name || !email || !phone || !password) {
-    return res
-      .status(400)
-      .json({ success: false, message: "All fields are required" });
-  }
-
-  // check if already exists
-  const existingUser = users.find(
-    (u) => u.email === email || u.phone === phone
-  );
-
-  if (existingUser) {
-    return res
-      .status(409)
-      .json({ success: false, message: "User already exists" });
-  }
-
-  // store in memory
-  users.push({ name, email, phone, password });
-  console.log("Registered Users:", users);
-
-  return res.json({ success: true, message: "Registration successful!" });
 });
 
 app.get("/api/rooms", async (req, res) => {
