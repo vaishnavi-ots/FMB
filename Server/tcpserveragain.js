@@ -38,7 +38,9 @@ server.on("connection", function (sock) {
       if (validHexStrings.includes(hexString)) {
         const now = new Date();
         const currentTime = now.toLocaleTimeString();
-        console.log("IMEI in at " + currentTime);
+        const dateString =
+          now.getDate() + "/" + (now.getMonth() + 1) + "/" + now.getFullYear();
+        console.log("IMEI in at " + currentTime + " on " + dateString);
         const hexResponseString = "01";
         const responseBuffer = Buffer.from(hexResponseString, "hex");
         console.log("Out: ");
@@ -48,7 +50,13 @@ server.on("connection", function (sock) {
         if (hexString.length > 70) {
           const now = new Date();
           const currentTime = now.toLocaleTimeString();
-          console.log("FMB hex in at " + currentTime);
+          const dateString =
+            now.getDate() +
+            "/" +
+            (now.getMonth() + 1) +
+            "/" +
+            now.getFullYear();
+          console.log("FMB hex in at " + currentTime + " on " + dateString);
           const parsedResult = _parseAvlData(hexString);
           const littleResult = _bigtolittlejson(parsedResult);
           let json = {
@@ -194,7 +202,7 @@ async function processClientRequest(requestData) {
     setTimeout(() => {
       // Simulate network delay
       resolve(`Server processed delay`);
-    }, 500);
+    }, 5000);
   });
 }
 
