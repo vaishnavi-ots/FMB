@@ -7,12 +7,14 @@ import MushDash from './dash';
 import MushroomDashboard from './mushdash';
 import RoomDetails from './rooms';
 import CONFIG from "./config";
+import Gate from "./gate";
 
 
 function App() {
   const [loginType, setLoginType] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [otpRequested, setOtpRequested] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [registerData, setRegisterData] = useState({
@@ -171,6 +173,7 @@ function App() {
 
   const openModal = (type) => {
     setLoginType(type);
+    setOtpRequested(false);
     setIdentifier('');
     setPassword('');
     setShowModal(true);
@@ -179,12 +182,41 @@ function App() {
   const closeModal = () => {
     setShowModal(false);
     setLoginType(null);
+    setOtpRequested(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loginType === 'phone' && !otpRequested) {
+      if (!identifier) {
+        alert('Please enter phone number');
+        return;
+      }
+      try {
+        const response = await fetch(`${CONFIG.BASE_IP}/api/issueOtp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phoneNumber: identifier }),
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          setOtpRequested(true);
+          setPassword('');
+          alert(data.message || 'OTP sent to your phone number');
+        } else {
+          alert(data.message || 'Failed to send OTP');
+        }
+      } catch (error) {
+        console.error('Issue OTP error:', error);
+        alert('Server error. Please try again later.');
+      }
+      return;
+    }
+
     if (!identifier || !password) {
-      alert('Please fill in all fields');
+      alert(loginType === 'phone' ? 'Please enter OTP' : 'Please fill in all fields');
       return;
     }
     try {
@@ -275,38 +307,46 @@ function App() {
           <div className="modal">
             <h3>Login with {getLabel()}</h3>
             <form onSubmit={handleSubmit}>
-              <input
-                type={loginType === 'phone' ? 'tel' : 'text'}
-                placeholder={getLabel()}
-                value={identifier}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (loginType === 'phone') {
-                    const numbersOnly = value.replace(/\D/g, '');
-                    setIdentifier(numbersOnly);
-                  } else {
-                    setIdentifier(value);
-                  }
-                }}
-                maxLength={loginType === 'phone' ? 10 : undefined}
-                inputMode={loginType === 'phone' ? 'numeric' : undefined}
-              />
-              <input
-                type="password"
-                placeholder={loginType === 'phone' ? 'Enter OTP' : 'Enter password'}
-                value={password}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (loginType === 'phone') {
-                    const numbersOnly = value.replace(/\D/g, '');
-                    setPassword(numbersOnly);
-                  } else {
-                    setPassword(value);
-                  }
-                }}
-              />
+              {(loginType !== 'phone' || !otpRequested) && (
+                <input
+                  type={loginType === 'phone' ? 'tel' : 'text'}
+                  placeholder={getLabel()}
+                  value={identifier}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (loginType === 'phone') {
+                      const numbersOnly = value.replace(/\D/g, '');
+                      setIdentifier(numbersOnly);
+                    } else {
+                      setIdentifier(value);
+                    }
+                  }}
+                  maxLength={loginType === 'phone' ? 10 : undefined}
+                  inputMode={loginType === 'phone' ? 'numeric' : undefined}
+                />
+              )}
+              {(loginType !== 'phone' || otpRequested) && (
+                <input
+                  type={loginType === 'phone' ? 'tel' : 'password'}
+                  placeholder={loginType === 'phone' ? 'Enter OTP' : 'Enter password'}
+                  value={password}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (loginType === 'phone') {
+                      const numbersOnly = value.replace(/\D/g, '');
+                      setPassword(numbersOnly);
+                    } else {
+                      setPassword(value);
+                    }
+                  }}
+                  maxLength={loginType === 'phone' ? 6 : undefined}
+                  inputMode={loginType === 'phone' ? 'numeric' : undefined}
+                />
+              )}
               <div style={{ marginTop: '10px' }}>
-                <button type="submit" className="l1">Login</button>
+                <button type="submit" className="l1">
+                  {loginType === 'phone' && !otpRequested ? 'Get OTP' : 'Login'}
+                </button>
                 <button type="button" onClick={closeModal} className="cancel-btn">Cancel</button>
               </div>
             </form>
@@ -349,6 +389,7 @@ function Main() {
         <Route path="/dash" element={<MushDash />} />
         <Route path="/mushdash" element={<MushroomDashboard />} />
         <Route path="/rooms" element={<RoomDetails />} />
+        <Route path="/gate" element={<Gate/>} />
       </Routes>
     </BrowserRouter>
   );
