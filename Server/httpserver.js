@@ -8,6 +8,8 @@
 import express from "express";
 import cors from "cors";
 import { MongoClient } from "mongodb";
+import { otpHandler as otpHandler } from "./messageCentral.js";
+import e from "express";
 
 const app = express();
 const client = new MongoClient("mongodb://148.135.137.244:26045/");
@@ -42,27 +44,116 @@ app.post("/api/register", async (req, res) => {
   }
 });
 
-// Temporary mock user
-const users = [
-  { email: "user@example.com", password: "1234" },
-  { phone: "9876543210", password: "9999" },
-  { username: "mushuser", password: "abcd" },
-];
-
-app.post("/api/login", (req, res) => {
-  const { loginType, identifier, password } = req.body;
-
-  const user = users.find(
-    (u) => u[loginType] === identifier && u.password === password,
-  );
-
-  if (user) {
-    return res.json({ success: true, message: "Login successful!" });
-  } else {
-    return res
-      .status(401)
-      .json({ success: false, message: "Invalid credentials" });
+app.post("/api/issueOtp", async (req, res) => {
+  try {
+    let otpSent = await otpHandler("issueOtp", {
+      phoneNumber: req.body.phoneNumber,
+    });
+    console.log(otpSent);
+    if (otpSent.responseCode === "200") {
+      console.log(otpSent.verificationId);
+      console.log("verification Id: " + otpSent.verificationId);
+      //save trasaction data in user temporary otp section
+      const tempdb = await client
+        .db("FMB")
+        .collection("Users")
+        .findOneAndUpdate(
+          { phoneNumber: req.body.phoneNumber },
+          { $set: { temporaryOTP: otpSent.verificationId } },
+        );
+      return res.status(config.successMessageCode).json({
+        statusCode: config.successMessageCode,
+        responseData: {
+          message: "OTP sent successfully",
+          phoneNumber: req.body.phoneNumber,
+        },
+      });
+    } else {
+      return res.status(config.successMessageCode).json({
+        statusCode: config.forbiddenErrorCode,
+        message: "OTP sending failed",
+      });
+    }
+  } catch (error) {
+    console.error("Error during login:", error);
   }
+});
+
+app.post("/api/login", async (req, res) => {
+  try {
+    console.log(req.body);
+    if (req.body.loginType === "email") {
+      const data = await client
+        .db("FMB")
+        .collection("Users")
+        .findOne({ email: req.body.identifier, password: req.body.password });
+      if (data) {
+        res.json({
+          success: true,
+          message: "Email login successful!",
+          user: data,
+        });
+      } else {
+        res
+          .status(401)
+          .json({ success: false, message: "Invalid email or password" });
+      }
+    } else if (req.body.loginType === "username") {
+      const data = await client
+        .db("FMB")
+        .collection("Users")
+        .findOne({ name: req.body.identifier, password: req.body.password });
+      if (data) {
+        res.json({
+          success: true,
+          message: "Username login successful!",
+          user: data,
+        });
+      } else {
+        res
+          .status(401)
+          .json({ success: false, message: "Invalid username or password" });
+      }
+    } else if (req.body.loginType === "phone") {
+      const data = await client
+        .db("FMB")
+        .collection("Users")
+        .findOne({ phone: req.body.identifier });
+
+      let verifyOtp = await otpHandler("verifyOtp", {
+        phoneNumber: req.body.identifier,
+        Otp: req.body.temporaryOTP,
+        verificationId: data.temporaryOTP,
+      });
+      if (verifyOtp.responseCode === "200" && data.temporaryOTP != undefined) {
+        res.json({
+          success: true,
+          message: "Phone login successful!",
+          user: data,
+        });
+      } else {
+        res.status(401).json({ success: false, message: "Invalid OTP" });
+      }
+    } else {
+      res.status(400).json({ message: "Invalid login type" });
+    }
+  } catch (error) {
+    console.error("Error during login:", error);
+  }
+
+  // const { loginType, identifier, password } = req.body;
+
+  // const user = users.find(
+  //   (u) => u[loginType] === identifier && u.password === password,
+  // );
+
+  // if (user) {
+  //   return res.json({ success: true, message: "Login successful!" });
+  // } else {
+  //   return res
+  //     .status(401)
+  //     .json({ success: false, message: "Invalid credentials" });
+  // }
 });
 
 app.get("/api/rooms", async (req, res) => {
