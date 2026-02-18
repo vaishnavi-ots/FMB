@@ -199,14 +199,14 @@ function App() {
           body: JSON.stringify({ phoneNumber: identifier }),
         });
 
-        const data = await response.json();
+        const responseData = await response.json();
 
-        if (response.ok) {
+        if (response.ok && responseData?.message === 'OTP sent successfully') {
           setOtpRequested(true);
           setPassword('');
-          alert(data.message || 'OTP sent to your phone number');
+          alert(responseData.message || 'OTP sent to your phone number');
         } else {
-          alert(data.message || 'Failed to send OTP');
+          alert(responseData?.message || 'Failed to send OTP');
         }
       } catch (error) {
         console.error('Issue OTP error:', error);
