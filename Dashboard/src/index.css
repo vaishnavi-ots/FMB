@@ -55,7 +55,7 @@ body, html {
   cursor: pointer;
   box-shadow: inset 5px 5px 10px #00000029, inset -5px -5px 10px #000000b3;
   transition: all 0.2s ease-in-out;
-  width: 21%;
+  width: fit-content;
 }
 .l1:hover {
   background-color: #179f17;
