@@ -38,8 +38,6 @@ import axios from "axios";
 export async function otpHandler(action, details) {
   var options;
   if (action === "issueOtp") {
-    console.log("vanduchu" + action);
-    console.log(details);
     options = {
       method: "POST",
       url: `https://cpaas.messagecentral.com/verification/v3/send?countryCode=91&customerId=C-354B568459814B9&flowType=SMS&mobileNumber=${details.phoneNumber}`,
@@ -59,8 +57,6 @@ export async function otpHandler(action, details) {
     };
   }
   let makeCall = await axios(options);
-  console.log("donecall");
-  console.log(makeCall.data);
   if (makeCall.data.responseCode === 200) {
     return makeCall.data.data;
   } else {

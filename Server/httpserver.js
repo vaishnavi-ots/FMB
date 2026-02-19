@@ -51,8 +51,6 @@ app.post("/api/issueOtp", async (req, res) => {
     });
     // console.log(otpSent);
     if (otpSent.responseCode === "200") {
-      console.log(otpSent.verificationId);
-      console.log("verification Id: " + otpSent.verificationId);
       //save trasaction data in user temporary otp section
       const tempdb = await client
         .db("FMB")
