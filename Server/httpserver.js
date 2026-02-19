@@ -49,7 +49,7 @@ app.post("/api/issueOtp", async (req, res) => {
     let otpSent = await otpHandler("issueOtp", {
       phoneNumber: req.body.phoneNumber,
     });
-    console.log(otpSent);
+    // console.log(otpSent);
     if (otpSent.responseCode === "200") {
       console.log(otpSent.verificationId);
       console.log("verification Id: " + otpSent.verificationId);
@@ -58,11 +58,11 @@ app.post("/api/issueOtp", async (req, res) => {
         .db("FMB")
         .collection("Users")
         .findOneAndUpdate(
-          { phoneNumber: req.body.phoneNumber },
+          { phone: req.body.phoneNumber },
           { $set: { temporaryOTP: otpSent.verificationId } },
         );
-      return res.status(config.successMessageCode).json({
-        statusCode: config.successMessageCode,
+      return res.status(200).json({
+        statusCode: 200,
         responseData: {
           message: "OTP sent successfully",
           phoneNumber: req.body.phoneNumber,
@@ -75,7 +75,7 @@ app.post("/api/issueOtp", async (req, res) => {
       });
     }
   } catch (error) {
-    console.error("Error during login:", error);
+    console.error("Error during login:", error.response.data);
   }
 });
 
@@ -140,20 +140,6 @@ app.post("/api/login", async (req, res) => {
   } catch (error) {
     console.error("Error during login:", error);
   }
-
-  // const { loginType, identifier, password } = req.body;
-
-  // const user = users.find(
-  //   (u) => u[loginType] === identifier && u.password === password,
-  // );
-
-  // if (user) {
-  //   return res.json({ success: true, message: "Login successful!" });
-  // } else {
-  //   return res
-  //     .status(401)
-  //     .json({ success: false, message: "Invalid credentials" });
-  // }
 });
 
 app.get("/api/rooms", async (req, res) => {
