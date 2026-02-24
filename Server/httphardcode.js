@@ -30,6 +30,10 @@ const gatewayRoomAssignments = {
   "356789012345678": [
     { room: "Room 1", temp: 24, hum: 78, co2: 560, type: "Oyster" },
     { room: "Room 2", temp: 23, hum: 74, co2: 545, type: "Button" },
+    { room: "Room 3", temp: 24, hum: 78, co2: 560, type: "Oyster" },
+    { room: "Room 4", temp: 23, hum: 74, co2: 545, type: "Button" },
+    { room: "Room 5", temp: 23, hum: 74, co2: 545, type: "Button" },
+    { room: "Room 6", temp: 23, hum: 74, co2: 545, type: "Button" },
   ],
   "356789098765432": [
     { room: "Room 3", temp: 25, hum: 76, co2: 590, type: "Chestnut" },
@@ -42,10 +46,40 @@ const gatewayRoomAssignments = {
 
 // Temporary mock user
 const users = [
-  { email: "user@example.com", username: "user@example.com", password: "1234" },
-  { phone: "9876543210", username: "9876543210", password: "9999" },
-  { username: "mushuser", password: "abcd" },
+  {
+    name: "Sample User",
+    email: "user@example.com",
+    username: "user@example.com",
+    phone: "9876543201",
+    password: "1234",
+    mushroom: true,
+    poly: false,
+  },
+  {
+    name: "Phone User",
+    phone: "9876543210",
+    username: "9876543210",
+    password: "9999",
+    mushroom: true,
+    poly: false,
+  },
+  {
+    name: "Mush User",
+    username: "mushuser",
+    email: "mushuser@example.com",
+    phone: "9876543222",
+    password: "abcd",
+    mushroom: true,
+    poly: false,
+  },
 ];
+
+const getVegetationMessage = (user) => {
+  if (user?.mushroom && user?.poly) return "Registered for Mushroom + Polyhouse dashboards";
+  if (user?.mushroom) return "Registered for Mushroom dashboard";
+  if (user?.poly) return "Registered for Polyhouse dashboard";
+  return "No vegetation selected";
+};
 
 app.post("/api/login", (req, res) => {
   const { loginType, identifier, password } = req.body;
@@ -56,16 +90,17 @@ app.post("/api/login", (req, res) => {
 
   if (user) {
     const userName = user.username || identifier;
+    const vegetationText = getVegetationMessage(user);
     console.log({
       success: true,
       message: "Login successful!",
-      vegitation: "Registered for Mushroom dashboard",
+      vegitation: vegetationText,
       userName,
     });
     return res.json({
       success: true,
       message: "Login successful!",
-      vegitation: "Registered for Mushroom dashboard",
+      vegitation: vegetationText,
       userName,
     });
   } else {
@@ -106,10 +141,99 @@ app.post("/api/register", (req, res) => {
   }
 
   // store in memory
-  users.push({ name, email, phone, password });
+  users.push({
+    name,
+    email,
+    phone,
+    password,
+    username: email,
+    mushroom: Boolean(mushroom),
+    poly: Boolean(poly),
+  });
   console.log("Registered Users:", users);
 
   return res.json({ success: true, message: "Registration successful!", vegitation: vegetationMessage});
+});
+
+app.post("/api/user/profile", (req, res) => {
+  const { identifier } = req.body;
+
+  if (!identifier) {
+    return res.status(400).json({ success: false, message: "identifier is required" });
+  }
+
+  const user = users.find(
+    (u) => u.username === identifier || u.email === identifier || u.phone === identifier
+  );
+
+  if (!user) {
+    return res.status(404).json({ success: false, message: "User not found" });
+  }
+
+  return res.json({
+    success: true,
+    user: {
+      name: user.name || "",
+      email: user.email || "",
+      phone: user.phone || "",
+      password: user.password || "",
+      username: user.username || "",
+      mushroom: Boolean(user.mushroom),
+      poly: Boolean(user.poly),
+    },
+  });
+});
+
+app.post("/api/user/update", (req, res) => {
+  const { identifier, name, email, phone, password, mushroom, poly } = req.body;
+
+  if (!identifier) {
+    return res.status(400).json({ success: false, message: "identifier is required" });
+  }
+
+  const userIndex = users.findIndex(
+    (u) => u.username === identifier || u.email === identifier || u.phone === identifier
+  );
+
+  if (userIndex === -1) {
+    return res.status(404).json({ success: false, message: "User not found" });
+  }
+
+  if (!name || !email || !phone || !password) {
+    return res.status(400).json({ success: false, message: "All fields are required" });
+  }
+  if (!mushroom && !poly) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Please select at least one vegetation option" });
+  }
+
+  if (!/^\d{10}$/.test(phone)) {
+    return res.status(400).json({ success: false, message: "Phone must be 10 digits" });
+  }
+
+  const duplicate = users.find(
+    (u, idx) => idx !== userIndex && (u.email === email || u.phone === phone)
+  );
+  if (duplicate) {
+    return res.status(409).json({ success: false, message: "Email or phone already exists" });
+  }
+
+  users[userIndex] = {
+    ...users[userIndex],
+    name,
+    email,
+    phone,
+    password,
+    mushroom: Boolean(mushroom),
+    poly: Boolean(poly),
+  };
+
+  return res.json({
+    success: true,
+    message: "Profile updated successfully",
+    vegitation: getVegetationMessage(users[userIndex]),
+  });
 });
 
 app.get("/api/rooms", async (req, res) => {
