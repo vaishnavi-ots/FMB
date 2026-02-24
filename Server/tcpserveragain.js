@@ -35,9 +35,13 @@ server.on("connection", function (sock) {
       var newData = Buffer.from(data);
       const hexString = newData.toString("hex");
       if (validHexStrings.includes(hexString)) {
-        sock.id = hexString;
-        let conid = sock.id.replace("000f", "");
-        console.log(conid + " Connected");
+        var conid = hexString.replace("000f", "");
+        var sockid = "";
+        for (let i = 1; i < conid.length; i += 2) {
+          sockid += conid[i];
+        }
+        sock.id = sockid;
+        console.log(sock.id + " Connected");
         const now = new Date();
         const currentTime = now.toLocaleTimeString();
         const dateString =
