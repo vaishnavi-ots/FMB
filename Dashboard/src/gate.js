@@ -104,14 +104,12 @@ export default function Gate() {
 
   return (
     <div className="room-dashboard">
-      {/* <h1 className="room-title">Gateways</h1> */}
-
       <div className="gate-layout">
         <div className="gate-right">
           {loading && <div className="gate-page-message">Loading gateways...</div>}
           {error && !loading && <div className="gate-page-message">{error}</div>}
           {!loading && !error && (
-            <div className="mushroom-cards-container">
+            <div className="gateway-cards-container">
               {gateways.map((gw, index) => (
                 <div
                   className="info-card gateway-card"

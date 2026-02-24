@@ -236,7 +236,6 @@ function App() {
         const userName = data.userName || identifier;
         localStorage.setItem('allowedVegetation', vegetation);
         localStorage.setItem('loggedInUserName', userName);
-        alert(data.message);
         closeModal();
         navigate('/dash', { state: { vegetation, userName } });
       } else {
@@ -286,14 +285,12 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(registerData),
       });
-      console.log(registerData);
 
       const data = await response.json();
 
       if (response.ok && data.success) {
         alert(data.message);
         setRegisterData({ name: '', email: '', phone: '', password: '', mushroom:false, poly:false});
-        // alert(JSON.stringify(registerData, null, 2));
         closeRegisterModal();
       } else {
         alert(data.message || 'Registration failed');

@@ -19,6 +19,10 @@ body, html {
   min-height: 100vh;
   overflow-x: hidden;
 }
+.app-shell-rooms-route {
+  height: 100vh;
+  overflow: hidden;
+}
 .app-body {
   display: flex;
   flex: 1;
@@ -107,6 +111,20 @@ body, html {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.app-shell-gate-route .app-nav {
+  overflow-y: hidden;
+}
+.app-shell-mushdash-route .app-nav {
+  overflow-y: hidden;
+}
+.app-shell-rooms-route .app-nav {
+  overflow-y: hidden;
+}
+.app-shell-gate-route .app-gateway-list {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 .app-gateway-item {
   width: 100%;
@@ -207,6 +225,56 @@ body, html {
   font-weight: 600;
   flex-shrink: 0;
 }
+.app-user-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.75);
+  color: #2d3b2f;
+  cursor: pointer;
+  box-shadow: inset 3px 3px 8px #0000001f, inset -3px -3px 8px #ffffff99;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.app-user-icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+.profile-password-row {
+  position: relative;
+  width: 100%;
+}
+.profile-password-row input {
+  width: 93%;
+  padding-right: 42px;
+}
+.profile-password-toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 2vw;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: #2d3b2f;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.profile-password-toggle-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
 .app-content {
   flex: 1;
   min-width: 0;
@@ -217,6 +285,34 @@ body, html {
 .app-content .mushroom-dashboard,
 .app-content .room-dashboard {
   min-height: calc(100vh - 72px);
+}
+.app-content-gate-route {
+  overflow: hidden;
+}
+.app-content-gate-route .room-dashboard {
+  height: calc(100vh - 72px);
+  min-height: 0;
+  overflow-y: auto;
+}
+.app-content-rooms-route {
+  overflow: hidden;
+}
+.app-content-rooms-route .room-dashboard {
+  height: calc(100vh - 72px);
+  min-height: 0;
+  overflow-y: auto;
+}
+.app-content-mushdash-route {
+  overflow: hidden;
+}
+.app-content-mushdash-route .mushroom-dashboard {
+  height: calc(100vh - 72px);
+  min-height: 0;
+  overflow: hidden;
+}
+.app-content-mushdash-route .mushroom-cards-container {
+  height: 100%;
+  overflow-y: auto;
 }
 .app-content .mushdash-container {
   height: calc(100vh - 72px);
@@ -451,14 +547,18 @@ body, html {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 40px;
-  padding: 30px;
+  gap: clamp(14px, 2vw, 28px);
+  padding: clamp(14px, 2.5vw, 30px);
+  width: min(1400px, 100%);
+  margin: 0 auto;
+  align-items: flex-start;
 }
 .mushroom-card {
+  --mush-card-size: clamp(220px, var(--mush-card-width, 30vw), 520px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 180px;
+  width: min(100%, var(--mush-card-size));
   transition: transform 0.3s ease;
 }
 .mushroom-card:hover {
@@ -467,8 +567,8 @@ body, html {
 .mushroom-cap {
   position: relative;
   background: radial-gradient(circle at 30% 30%, #ff4d4d, #b71c1c);
-  width: 160px;
-  height: 90px;
+  width: calc(var(--mush-card-size) * 0.78);
+  height: calc(var(--mush-card-size) * 0.44);
   border-top-left-radius: 300px;
   border-top-right-radius: 300px;
   border-bottom-left-radius: 60px;
@@ -490,21 +590,21 @@ body, html {
   opacity: 0.9;
 }
 .mushroom-cap::before {
-  top: 20px;
-  left: 30px;
-  width: 20px;
-  height: 20px;
+  top: calc(var(--mush-card-size) * 0.11);
+  left: calc(var(--mush-card-size) * 0.17);
+  width: calc(var(--mush-card-size) * 0.11);
+  height: calc(var(--mush-card-size) * 0.11);
 }
 .mushroom-cap::after {
-  top: 10px;
-  right: 40px;
-  width: 15px;
-  height: 15px;
+  top: calc(var(--mush-card-size) * 0.06);
+  right: calc(var(--mush-card-size) * 0.22);
+  width: calc(var(--mush-card-size) * 0.08);
+  height: calc(var(--mush-card-size) * 0.08);
 }
 .mushroom-stem {
   background: linear-gradient(to bottom, #fff, #eea3bb);
-  width: 90px;
-  padding: 10px;
+  width: calc(var(--mush-card-size) * 0.56);
+  padding: 12px 10px;
   border-bottom-left-radius: 40px;
   border-bottom-right-radius: 40px;
   box-shadow: inset 5px 5px 10px #00000029, inset -5px -5px 10px #000000b3;
@@ -806,6 +906,13 @@ select, input[type="date"], input[type="text"] {
 }
 .gate-list-item:hover {
   transform: scale(1.03);
+}
+.gateway-cards-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 40px;
+  padding: 30px;
 }
 .gateway-card {
   min-width: 240px;

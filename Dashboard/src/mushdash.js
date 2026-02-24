@@ -51,13 +51,20 @@ export default function MushroomDashboard() {
     navigate("/rooms", { state: { room } });
   };
 
+  const getCardWidthVw = (count) => {
+    if (count <= 1) return 50;
+    if (count === 2) return 30;
+    return Math.max(10, Math.min(28, 90 / count));
+  };
+
+  const cardWidthVw = getCardWidthVw(rooms.length);
+
   return (
     <div className="mushroom-dashboard">
-      <header className="mush-header">
-        {/* <h1>Mushroom Environment Dashboard</h1> */}
-      </header>
-
-      <div className="mushroom-cards-container">
+      <div
+        className="mushroom-cards-container"
+        style={{ "--mush-card-width": `${cardWidthVw}vw` }}
+      >
         {rooms.map((room, index) => (
           <div
             key={index}

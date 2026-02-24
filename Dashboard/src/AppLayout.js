@@ -21,7 +21,15 @@ export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const userName = localStorage.getItem("loggedInUserName") || "User";
-  const pageTitle = PAGE_TITLES[location.pathname] || "Dashboard";
+  const isGateRoute = location.pathname === "/gate";
+  const isRoomsRoute = location.pathname === "/rooms";
+  const isMushdashRoute = location.pathname === "/mushdash";
+  const roomPageTitle = location.state?.room?.room
+    ? `🍄 ${location.state.room.room} Configuration`
+    : "Room Details";
+  const pageTitle = isRoomsRoute
+    ? roomPageTitle
+    : PAGE_TITLES[location.pathname] || "Dashboard";
   const themeClass = PAGE_THEME_CLASS[location.pathname] || "app-theme-main";
   const [gateways, setGateways] = useState([]);
   const [loadingGateways, setLoadingGateways] = useState(false);
@@ -32,8 +40,18 @@ export default function AppLayout() {
   const [showAddGatewayModal, setShowAddGatewayModal] = useState(false);
   const [newGatewayName, setNewGatewayName] = useState("");
   const [newGatewayImei, setNewGatewayImei] = useState("");
-
-  const isGateRoute = location.pathname === "/gate";
+  const [showProfileModal, setShowProfileModal] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [showProfilePassword, setShowProfilePassword] = useState(false);
+  const [profileData, setProfileData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    mushroom: false,
+    poly: false,
+  });
 
   useEffect(() => {
     if (isGateRoute) {
@@ -178,10 +196,97 @@ export default function AppLayout() {
     navigate("/");
   };
 
+  const handleOpenProfile = async () => {
+    setShowProfileModal(true);
+    setProfileLoading(true);
+    setShowProfilePassword(false);
+
+    try {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/user/profile`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: userName }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.message || "Unable to load profile");
+      }
+
+      setProfileData({
+        name: data.user?.name || "",
+        email: data.user?.email || "",
+        phone: data.user?.phone || "",
+        password: data.user?.password || "",
+        mushroom: Boolean(data.user?.mushroom),
+        poly: Boolean(data.user?.poly),
+      });
+    } catch (_error) {
+      alert("Unable to load profile details");
+      setProfileData({
+        name: "",
+        email: "",
+        phone: "",
+        password: "",
+        mushroom: false,
+        poly: false,
+      });
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    const payload = {
+      identifier: userName,
+      name: profileData.name.trim(),
+      email: profileData.email.trim(),
+      phone: profileData.phone.trim(),
+      password: profileData.password.trim(),
+      mushroom: Boolean(profileData.mushroom),
+      poly: Boolean(profileData.poly),
+    };
+
+    if (!payload.name || !payload.email || !payload.phone || !payload.password) {
+      alert("Please fill in all profile fields");
+      return;
+    }
+    if (!payload.mushroom && !payload.poly) {
+      alert("Please select at least one vegetation option");
+      return;
+    }
+
+    setProfileSaving(true);
+
+    try {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/user/update`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.message || "Unable to save profile");
+      }
+
+      localStorage.setItem("allowedVegetation", data?.vegitation || "");
+      alert("Profile updated successfully");
+      setShowProfileModal(false);
+    } catch (_error) {
+      alert("Unable to save profile details");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
   return (
     <div
       className={`app-shell ${themeClass} ${
         isSidebarOpen ? "app-shell-sidebar-open" : "app-shell-sidebar-collapsed"
+      } ${isGateRoute ? "app-shell-gate-route" : ""} ${
+        isRoomsRoute ? "app-shell-rooms-route" : ""
+      } ${isMushdashRoute ? "app-shell-mushdash-route" : ""
       }`}
     >
       <header className="app-topbar">
@@ -201,7 +306,17 @@ export default function AppLayout() {
           </svg>
         </button>
         <h1>{pageTitle}</h1>
-        <span>{userName}</span>
+        <button
+          type="button"
+          className="app-user-btn"
+          aria-label="Edit profile"
+          title="Edit profile"
+          onClick={handleOpenProfile}
+        >
+          <svg className="app-user-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3.87 0-7 2.01-7 4.5V20h14v-1.5c0-2.49-3.13-4.5-7-4.5Z" />
+          </svg>
+        </button>
       </header>
 
       <div className="app-body">
@@ -280,7 +395,12 @@ export default function AppLayout() {
           </button>
           )}
         </aside>
-        <main className="app-content">
+        <main
+          className={`app-content ${isGateRoute ? "app-content-gate-route" : ""} ${
+            isRoomsRoute ? "app-content-rooms-route" : ""
+          } ${isMushdashRoute ? "app-content-mushdash-route" : ""
+          }`}
+        >
           <Outlet />
         </main>
       </div>
@@ -309,6 +429,125 @@ export default function AppLayout() {
                 Cancel
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showProfileModal && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>Edit Profile</h3>
+            {profileLoading ? (
+              <p>Loading profile...</p>
+            ) : (
+              <>
+                <input
+                  type="text"
+                  placeholder="Full Name"
+                  value={profileData.name}
+                  onChange={(e) =>
+                    setProfileData((prev) => ({ ...prev, name: e.target.value }))
+                  }
+                />
+                <input
+                  type="email"
+                  placeholder="Email Id"
+                  value={profileData.email}
+                  onChange={(e) =>
+                    setProfileData((prev) => ({ ...prev, email: e.target.value }))
+                  }
+                />
+                <input
+                  type="tel"
+                  placeholder="Phone Number"
+                  value={profileData.phone}
+                  maxLength={10}
+                  onChange={(e) =>
+                    setProfileData((prev) => ({
+                      ...prev,
+                      phone: e.target.value.replace(/\D/g, ""),
+                    }))
+                  }
+                />
+                <div className="profile-password-row">
+                  <input
+                    type={showProfilePassword ? "text" : "password"}
+                    placeholder="Password"
+                    value={profileData.password}
+                    onChange={(e) =>
+                      setProfileData((prev) => ({ ...prev, password: e.target.value }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="profile-password-toggle-btn"
+                    aria-label={showProfilePassword ? "Hide password" : "Show password"}
+                    title={showProfilePassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowProfilePassword((prev) => !prev)}
+                  >
+                    {showProfilePassword ? (
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3.27 2 2 3.27l4.2 4.2C4.2 8.95 2.72 10.8 2 12c1.73 2.88 4.81 6 10 6 2.1 0 3.95-.53 5.54-1.4L20.73 20 22 18.73 3.27 2Zm8.77 8.77 1.96 1.96a2.97 2.97 0 0 1-1.96-1.96Zm-3.02-3.02 1.64 1.64a2.98 2.98 0 0 1 3.95 3.95l1.64 1.64c.48-.82.75-1.8.75-2.98a5 5 0 0 0-7.98-4.25ZM12 6c5.19 0 8.27 3.12 10 6-.53.89-1.39 2.14-2.62 3.26l-1.42-1.42A8.91 8.91 0 0 0 19.88 12C18.25 9.27 15.57 7.5 12 7.5c-.64 0-1.25.06-1.83.18L8.94 6.45A10.82 10.82 0 0 1 12 6Z" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5c-5.19 0-8.27 3.12-10 6 1.73 2.88 4.81 6 10 6s8.27-3.12 10-6c-1.73-2.88-4.81-6-10-6Zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.5A1.5 1.5 0 1 0 12 9a1.5 1.5 0 0 0 0 3.5Z" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+                <p style={{ fontWeight: "bold", margin: "10px 0 6px 0" }}>
+                  Vegetation Access
+                </p>
+                <div className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    name="mushroom"
+                    checked={profileData.mushroom}
+                    onChange={(e) =>
+                      setProfileData((prev) => ({
+                        ...prev,
+                        mushroom: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Mushroom Dashboard</span>
+                  <input
+                    type="checkbox"
+                    name="poly"
+                    checked={profileData.poly}
+                    onChange={(e) =>
+                      setProfileData((prev) => ({
+                        ...prev,
+                        poly: e.target.checked,
+                      }))
+                    }
+                  />
+                  <span>Polyhouse Dashboard</span>
+                </div>
+                <div style={{ marginTop: "10px" }}>
+                  <button
+                    type="button"
+                    className="l1"
+                    onClick={handleSaveProfile}
+                    disabled={profileSaving}
+                  >
+                    {profileSaving ? "Saving..." : "Save"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cancel-btn"
+                    onClick={() => {
+                      setShowProfileModal(false);
+                      setShowProfilePassword(false);
+                    }}
+                    disabled={profileSaving}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -106,8 +106,6 @@ export default function RoomDetails() {
   const [selectedNoteDate, setSelectedNoteDate] = useState("");
 
   const openModal = () => {
-    const now = new Date();
-    const formatted = now.toLocaleString();
     setShowModal(true);
   };
 
@@ -169,7 +167,6 @@ export default function RoomDetails() {
 
   return (
     <div className="room-dashboard">
-      <h1 className="room-title">🍄 {room.room} Configuration</h1>
 
       <div className="room-grid">
         {/* LEFT SECTION */}
@@ -238,7 +235,6 @@ export default function RoomDetails() {
           <div className="tol-card">
             <h4>🌡️ Temperature (°C)</h4>
             <div className="range">
-              {/* <button onClick={() => increment(setTempRange, "low", -1)}>▼</button> */}
               <p>UT</p>
               <input
                 type="number"
@@ -252,9 +248,7 @@ export default function RoomDetails() {
                 }
                 className="tol-input"
               />
-              {/* <button onClick={() => increment(setTempRange, "low", 1)}>▲</button> */}
               &nbsp;–&nbsp;
-              {/* <button onClick={() => increment(setTempRange, "high", -1)}>▼</button> */}
               <input
                 type="number"
                 value={tempRange.high}
@@ -268,14 +262,12 @@ export default function RoomDetails() {
                 className="tol-input"
               />
               <p>LT</p>
-              {/* <button onClick={() => increment(setTempRange, "high", 1)}>▲</button> */}
             </div>
           </div>
 
           <div className="tol-card">
             <h4>💧 Humidity (%)</h4>
             <div className="range">
-              {/* <button onClick={() => increment(setHumRange, "low", -1)}>▼</button> */}
               <p>UT</p>
               <input
                 type="number"
@@ -289,9 +281,7 @@ export default function RoomDetails() {
                 }
                 className="tol-input"
               />
-              {/* <button onClick={() => increment(setHumRange, "low", 1)}>▲</button> */}
               &nbsp;–&nbsp;
-              {/* <button onClick={() => increment(setHumRange, "high", -1)}>▼</button> */}
               <input
                 type="number"
                 value={humRange.high}
@@ -305,14 +295,12 @@ export default function RoomDetails() {
                 className="tol-input"
               />
               <p>LT</p>
-              {/* <button onClick={() => increment(setHumRange, "high", 1)}>▲</button> */}
             </div>
           </div>
 
           <div className="tol-card">  
             <h4>🌿 CO₂ (ppm)</h4>
             <div className="range">
-              {/* <button onClick={() => increment(setCo2Range, "low", -10)}>▼</button> */}
               <p>UT</p>
               <input
                 type="number"
@@ -326,9 +314,7 @@ export default function RoomDetails() {
                 }
                 className="tol-input"
               />
-              {/* <button onClick={() => increment(setCo2Range, "low", 10)}>▲</button> */}
               &nbsp;–&nbsp;
-              {/* <button onClick={() => increment(setCo2Range, "high", -10)}>▼</button> */}
               <input
                 type="number"
                 value={co2Range.high}
@@ -342,7 +328,6 @@ export default function RoomDetails() {
                 className="tol-input"
               />
               <p>LT</p>
-              {/* <button onClick={() => increment(setCo2Range, "high", 10)}>▲</button> */}
             </div>
           </div>
         </div>
