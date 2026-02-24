@@ -9,21 +9,20 @@ import { MongoClient } from "mongodb";
 // const client = new MongoClient("mongodb://127.0.0.1:26045/");
 const client = new MongoClient("mongodb://testserv.ortusolis.in:26045/");
 const port = 4325;
-// const host = "127.0.0.1";
+const host = "127.0.0.1";
 // const host = "148.135.137.244";
-const host = "82.29.166.34";
+// const host = "82.29.166.34";
 const server = createServer();
 server.listen(port, host, () => {
   console.log("TCP Server is running on port " + port + ".");
 });
 
 let sockets = [];
-const validHexStrings = [
-  "000f333533363931383434363636383039",
-  "000f333533363931383434363736343835",
-  "000f333533363931383434363830383931",
-  "000f333533373432333735313931313435",
-];
+const readhex = await client
+  .db("FMB")
+  .collection("config")
+  .findOne({ type: "validIMEI" });
+const validHexStrings = readhex.data;
 
 server.on("connection", function (sock) {
   sockets.push(sock);
@@ -36,6 +35,9 @@ server.on("connection", function (sock) {
       var newData = Buffer.from(data);
       const hexString = newData.toString("hex");
       if (validHexStrings.includes(hexString)) {
+        sock.id = hexString;
+        let conid = sock.id.replace("000f", "");
+        console.log(conid + " Connected");
         const now = new Date();
         const currentTime = now.toLocaleTimeString();
         const dateString =
@@ -56,11 +58,19 @@ server.on("connection", function (sock) {
             (now.getMonth() + 1) +
             "/" +
             now.getFullYear();
-          console.log("FMB hex in at " + currentTime + " on " + dateString);
+          console.log(
+            "FMB hex in at " +
+              currentTime +
+              " on " +
+              dateString +
+              " from " +
+              sock.id,
+          );
           const parsedResult = _parseAvlData(hexString);
           const littleResult = _bigtolittlejson(parsedResult);
           let json = {
             timestamp: new Date(),
+            imei: sock.id,
             data: littleResult,
           };
           const query = await client
@@ -92,7 +102,7 @@ server.on("connection", function (sock) {
         } else if (hexString.length < 70) {
           const now = new Date();
           const currentTime = now.toLocaleTimeString();
-          console.log("RS485 hex in at " + currentTime);
+          console.log("RS485 hex in at " + currentTime + " from " + sock.id);
           const parsedModbus = _parseModbusresponse(hexString);
           if (parsedModbus.modbus.address === 2) {
             console.log("RS485 response from sensor-2 received.");
@@ -148,6 +158,18 @@ server.on("connection", function (sock) {
     });
     if (index !== -1) sockets.splice(index, 1);
     console.log("CLOSED: " + sock.remoteAddress + " " + sock.remotePort);
+  });
+
+  sock.on("end", () => {
+    // Filter out the disconnected socket
+    sockets = sockets.filter((clientSocket) => clientSocket.id !== sock.id);
+    console.log(`Client ${sock.id} disconnected`);
+  });
+
+  sock.on("error", (err) => {
+    console.error(`Socket error for client ${sock.id}:`, err.message);
+    // Error handling should also ensure socket is removed if necessary
+    sockets = sockets.filter((clientSocket) => clientSocket.id !== sock.id);
   });
 });
 
