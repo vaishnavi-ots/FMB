@@ -368,7 +368,7 @@ export default function RoomDetails() {
           </div>
 
           <div className="har-card">
-            <h3>📆 Daily Harvest (kg)</h3>
+            <h3>📆 Today Harvest (kg)</h3>
             <input
               type="number"
               placeholder="Enter daily harvest"

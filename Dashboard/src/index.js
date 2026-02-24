@@ -1,26 +1,30 @@
-import React, { useState } from "react";
-import { useEffect } from "react";
-import ReactDOM from "react-dom/client";
-import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
-import "./index.css";
-import MushDash from "./dash";
-import MushroomDashboard from "./mushdash";
-import RoomDetails from "./rooms";
+import React, { useState } from 'react';
+import { useEffect } from 'react';
+import ReactDOM from 'react-dom/client';
+import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
+import './index.css';
+import MushDash from './dash';
+import MushroomDashboard from './mushdash';
+import RoomDetails from './rooms';
 import CONFIG from "./config";
 import Gate from "./gate";
+import AppLayout from "./AppLayout";
+
 
 function App() {
   const [loginType, setLoginType] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [otpRequested, setOtpRequested] = useState(false);
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [registerData, setRegisterData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    mushroom:'',
+    poly:''
   });
 
   const navigate = useNavigate();
@@ -45,69 +49,66 @@ function App() {
 
       // 2. Calculate the total pixel width/height of the bubble cluster
       // Cluster width = (cols - 1) * spacingVW * (window.innerWidth / 100)
-      const clusterPixelWidth =
-        (cols - 1) * ((spacingVW / 100) * window.innerWidth);
-      const clusterPixelHeight =
-        (Math.ceil(bubbleCount / cols) - 1) *
-        ((spacingVW / 100) * Math.min(window.innerWidth, window.innerHeight));
+      const clusterPixelWidth = (cols - 1) * (spacingVW / 100 * window.innerWidth);
+      const clusterPixelHeight = (Math.ceil(bubbleCount / cols) - 1) * (spacingVW / 100 * Math.min(window.innerWidth, window.innerHeight));
 
       // 3. Determine the cluster's top-left starting position
       // Start X should be CenterX minus half of the total cluster width.
-      const clusterXBase = centerX - clusterPixelWidth / 2;
+      const clusterXBase = centerX - (clusterPixelWidth / 2);
       // Start Y should be CenterY minus half of the total cluster height.
-      const clusterYBase = centerY - clusterPixelHeight / 2;
+      const clusterYBase = centerY - (clusterPixelHeight / 2);
       positions = [];
 
       // Pre-calc cluster positions using the base cluster position and responsive spacing
       for (let i = 0; i < bubbleCount; i++) {
-        const row = Math.floor(i / cols);
-        const col = i % cols;
+          const row = Math.floor(i / cols);
+          const col = i % cols;
 
-        // Calculate position in pixels: Base position + (column/row index * responsive spacing in pixels)
-        const px = clusterXBase + col * ((spacingVW / 100) * window.innerWidth);
-        const py = clusterYBase + row * ((spacingVW / 100) * window.innerWidth);
+          // Calculate position in pixels: Base position + (column/row index * responsive spacing in pixels)
+          const px = clusterXBase + col * (spacingVW / 100 * window.innerWidth);
+          const py = clusterYBase + row * (spacingVW / 100 * window.innerWidth);
 
-        positions.push({ x: px, y: py });
+          positions.push({ x: px, y: py });
       }
 
       // If bubbles already exist, update their target and current positions
       if (bubbles.length > 0) {
-        bubbles.forEach((b, i) => {
-          b.targetX = positions[i].x;
-          b.targetY = positions[i].y;
-          // Instantly update current position to new target to avoid jolt
-          b.x = b.targetX;
-          b.y = b.targetY;
+          bubbles.forEach((b, i) => {
+              b.targetX = positions[i].x;
+              b.targetY = positions[i].y;
+              // Instantly update current position to new target to avoid jolt
+              b.x = b.targetX; 
+              b.y = b.targetY;
 
-          // Update size for responsiveness
-          const size = minSizeVW + Math.random() * (maxSizeVW - minSizeVW);
-          b.el.style.width = size + "vw";
-          b.el.style.height = size + "vw";
-        });
+              // Update size for responsiveness
+              const size = minSizeVW + Math.random() * (maxSizeVW - minSizeVW);
+              b.el.style.width = size + "vw";
+              b.el.style.height = size + "vw";
+          });
       }
-    };
+  };
 
-    // --- Initial setup (runs only on mount) ---
-    // Create and append all bubble elements
-    for (let i = 0; i < bubbleCount; i++) {
+  // --- Initial setup (runs only on mount) ---
+  // Create and append all bubble elements
+  for (let i = 0; i < bubbleCount; i++) {
       const b = document.createElement("div");
       b.className = "bubble";
       container.appendChild(b);
 
       // Initial setup for the bubble object
       bubbles.push({
-        el: b,
-        x: 0, // Will be set by updatePositionsAndStyle
-        y: 0,
-        vx: 0,
-        vy: 0,
-        targetX: 0, // Will be set by updatePositionsAndStyle
-        targetY: 0,
+          el: b,
+          x: 0, // Will be set by updatePositionsAndStyle
+          y: 0,
+          vx: 0,
+          vy: 0,
+          targetX: 0, // Will be set by updatePositionsAndStyle
+          targetY: 0,
       });
-    }
+  }
 
-    // Call once to set initial positions and sizes
-    updatePositionsAndStyle();
+  // Call once to set initial positions and sizes
+  updatePositionsAndStyle();
 
     // Animation loop
     function animate() {
@@ -160,8 +161,8 @@ function App() {
     // --- New: Resize Listener ---
     let resizeTimeout;
     const handleResize = () => {
-      clearTimeout(resizeTimeout);
-      resizeTimeout = setTimeout(updatePositionsAndStyle, 250); // Debounce
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(updatePositionsAndStyle, 250); // Debounce
     };
 
     window.addEventListener("mousemove", handleMouseMove);
@@ -170,14 +171,14 @@ function App() {
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("resize", handleResize); // Clean up resize listener
-    };
+    }
   }, []);
 
   const openModal = (type) => {
     setLoginType(type);
     setOtpRequested(false);
-    setIdentifier("");
-    setPassword("");
+    setIdentifier('');
+    setPassword('');
     setShowModal(true);
   };
 
@@ -189,74 +190,70 @@ function App() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loginType === "phone" && !otpRequested) {
+    if (loginType === 'phone' && !otpRequested) {
       if (!identifier) {
-        alert("Please enter phone number");
+        alert('Please enter phone number');
         return;
       }
       try {
         const response = await fetch(`${CONFIG.BASE_IP}/api/issueOtp`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phoneNumber: identifier }),
         });
 
         const responseData = await response.json();
 
-        if (response.ok && responseData?.message === "OTP sent successfully") {
+        if (response.ok && responseData?.responseData?.message === 'OTP sent successfully') {
           setOtpRequested(true);
-          setPassword("");
-          alert(responseData.message || "OTP sent to your phone number");
+          setPassword('');
+          alert(responseData.message || 'OTP sent to your phone number');
         } else {
-          alert(responseData?.message || "Failed to send OTP");
+          alert(responseData?.message || 'Failed to send OTP');
         }
       } catch (error) {
-        console.error("Issue OTP error:", error);
-        alert("Server error. Please try again later.");
+        console.error('Issue OTP error:', error);
+        alert('Server error. Please try again later.');
       }
       return;
     }
 
     if (!identifier || !password) {
-      alert(
-        loginType === "phone"
-          ? "Please enter OTP"
-          : "Please fill in all fields",
-      );
+      alert(loginType === 'phone' ? 'Please enter OTP' : 'Please fill in all fields');
       return;
     }
     try {
       const response = await fetch(`${CONFIG.BASE_IP}/api/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ loginType, identifier, password }),
       });
 
       const data = await response.json();
 
       if (response.ok && data.success) {
+        const vegetation = data.vegitation || data.vegetation || '';
+        const userName = data.userName || identifier;
+        localStorage.setItem('allowedVegetation', vegetation);
+        localStorage.setItem('loggedInUserName', userName);
         alert(data.message);
         closeModal();
-        navigate("/dash");
+        navigate('/dash', { state: { vegetation, userName } });
       } else {
-        alert(data.message || "Login failed");
+        alert(data.message || 'Login failed');
       }
     } catch (error) {
-      console.error("Login error:", error);
-      alert("Server error. Please try again later.");
+      console.error('Login error:', error);
+      alert('Server error. Please try again later.');
     }
   };
 
   const getLabel = () => {
     switch (loginType) {
-      case "email":
-        return "Email Id";
-      case "phone":
-        return "Phone Number";
-      case "username":
-        return "Username";
-      default:
-        return "Identifier";
+      case 'email': return 'Email Id';
+      case 'phone': return 'Phone Number';
+      case 'username': return 'Username';
+      default: return 'Identifier';
     }
   };
 
@@ -272,15 +269,21 @@ function App() {
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-    const { name, email, phone, password } = registerData;
+    const { name, email, phone, password, mushroom, poly } = registerData;
     if (!name || !email || !phone || !password) {
-      alert("Please fill in all fields");
+      alert('Please fill in all fields');
       return;
     }
+    // At least one vegetation checkbox
+    if (!mushroom && !poly) {
+      alert("Please select at least one vegetation option");
+      return;
+    }
+
     try {
       const response = await fetch(`${CONFIG.BASE_IP}/api/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(registerData),
       });
       console.log(registerData);
@@ -289,14 +292,15 @@ function App() {
 
       if (response.ok && data.success) {
         alert(data.message);
-        setRegisterData({ name: "", email: "", phone: "", password: "" });
+        setRegisterData({ name: '', email: '', phone: '', password: '', mushroom:false, poly:false});
+        // alert(JSON.stringify(registerData, null, 2));
         closeRegisterModal();
       } else {
-        alert(data.message || "Registration failed");
+        alert(data.message || 'Registration failed');
       }
     } catch (error) {
-      console.error("Registration error:", error);
-      alert("Server error. Please try again later.");
+      console.error('Registration error:', error);
+      alert('Server error. Please try again later.');
     }
   };
 
@@ -304,22 +308,11 @@ function App() {
     <div className="app-container">
       <div className="bubble-bg" id="bubbleContainer"></div>
       <div className="login-container">
-        <h2 style={{ marginBottom: "20px" }}>Select Login Method</h2>
-        <button className="login-button" onClick={() => openModal("email")}>
-          Login using Email Id
-        </button>
-        <button className="login-button" onClick={() => openModal("phone")}>
-          Login using Phone Number
-        </button>
-        <button className="login-button" onClick={() => openModal("username")}>
-          Login using Username
-        </button>
-        <p>
-          Don’t have an account?{" "}
-          <button className="create-btn" onClick={openRegisterModal}>
-            Register
-          </button>
-        </p>
+        <h2 style={{ marginBottom: '20px' }}>Select Login Method</h2>
+        <button className="login-button" onClick={() => openModal('email')}>Login using Email Id</button>
+        <button className="login-button" onClick={() => openModal('phone')}>Login using Phone Number</button>
+        <button className="login-button" onClick={() => openModal('username')}>Login using Username</button>
+        <p>Don’t have an account?{' '}<button className="create-btn" onClick={openRegisterModal}>Register</button></p>
       </div>
 
       {/* ---------- LOGIN MODAL ---------- */}
@@ -328,55 +321,47 @@ function App() {
           <div className="modal">
             <h3>Login with {getLabel()}</h3>
             <form onSubmit={handleSubmit}>
-              {(loginType !== "phone" || !otpRequested) && (
+              {(loginType !== 'phone' || !otpRequested) && (
                 <input
-                  type={loginType === "phone" ? "tel" : "text"}
+                  type={loginType === 'phone' ? 'tel' : 'text'}
                   placeholder={getLabel()}
                   value={identifier}
                   onChange={(e) => {
                     const value = e.target.value;
-                    if (loginType === "phone") {
-                      const numbersOnly = value.replace(/\D/g, "");
+                    if (loginType === 'phone') {
+                      const numbersOnly = value.replace(/\D/g, '');
                       setIdentifier(numbersOnly);
                     } else {
                       setIdentifier(value);
                     }
                   }}
-                  maxLength={loginType === "phone" ? 10 : undefined}
-                  inputMode={loginType === "phone" ? "numeric" : undefined}
+                  maxLength={loginType === 'phone' ? 10 : undefined}
+                  inputMode={loginType === 'phone' ? 'numeric' : undefined}
                 />
               )}
-              {(loginType !== "phone" || otpRequested) && (
+              {(loginType !== 'phone' || otpRequested) && (
                 <input
-                  type={loginType === "phone" ? "tel" : "password"}
-                  placeholder={
-                    loginType === "phone" ? "Enter OTP" : "Enter password"
-                  }
+                  type={loginType === 'phone' ? 'tel' : 'password'}
+                  placeholder={loginType === 'phone' ? 'Enter OTP' : 'Enter password'}
                   value={password}
                   onChange={(e) => {
                     const value = e.target.value;
-                    if (loginType === "phone") {
-                      const numbersOnly = value.replace(/\D/g, "");
+                    if (loginType === 'phone') {
+                      const numbersOnly = value.replace(/\D/g, '');
                       setPassword(numbersOnly);
                     } else {
                       setPassword(value);
                     }
                   }}
-                  maxLength={loginType === "phone" ? 6 : undefined}
-                  inputMode={loginType === "phone" ? "numeric" : undefined}
+                  maxLength={loginType === 'phone' ? 6 : undefined}
+                  inputMode={loginType === 'phone' ? 'numeric' : undefined}
                 />
               )}
-              <div style={{ marginTop: "10px" }}>
+              <div style={{ marginTop: '10px' }}>
                 <button type="submit" className="l1">
-                  {loginType === "phone" && !otpRequested ? "Get OTP" : "Login"}
+                  {loginType === 'phone' && !otpRequested ? 'Get OTP' : 'Login'}
                 </button>
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  className="cancel-btn"
-                >
-                  Cancel
-                </button>
+                <button type="button" onClick={closeModal} className="cancel-btn">Cancel</button>
               </div>
             </form>
           </div>
@@ -389,51 +374,26 @@ function App() {
           <div className="modal">
             <h3>Create New Account</h3>
             <form onSubmit={handleRegisterSubmit}>
-              <input
-                type="text"
-                placeholder="Full Name"
-                value={registerData.name}
-                onChange={(e) =>
-                  setRegisterData({ ...registerData, name: e.target.value })
-                }
-              />
-              <input
-                type="email"
-                placeholder="Email Id"
-                value={registerData.email}
-                onChange={(e) =>
-                  setRegisterData({ ...registerData, email: e.target.value })
-                }
-              />
-              <input
-                type="tel"
-                placeholder="Phone Number"
-                maxLength={10}
-                value={registerData.phone}
-                onChange={(e) => {
-                  const numbersOnly = e.target.value.replace(/\D/g, "");
+              <input type="text" placeholder="Full Name" value={registerData.name} onChange={(e) => setRegisterData({ ...registerData, name: e.target.value })}/>
+              <input type="email" placeholder="Email Id" value={registerData.email} onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}/>
+              <input type="tel" placeholder="Phone Number" maxLength={10} value={registerData.phone} 
+                onChange={(e) => {const numbersOnly = e.target.value.replace(/\D/g, '');
                   setRegisterData({ ...registerData, phone: numbersOnly });
-                }}
-              />
-              <input
-                type="password"
-                placeholder="Create Password"
-                value={registerData.password}
-                onChange={(e) =>
-                  setRegisterData({ ...registerData, password: e.target.value })
-                }
-              />
-              <div style={{ marginTop: "10px" }}>
-                <button type="submit" className="l1">
-                  Register
-                </button>
-                <button
-                  type="button"
-                  onClick={closeRegisterModal}
-                  className="cancel-btn"
-                >
-                  Cancel
-                </button>
+                }}/>
+              <input type="password" placeholder="Create Password" value={registerData.password}
+                onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}/>
+              <p style={{fontWeight:'bold'}}>Please select your vegetation</p>
+              <div className="checkbox-row">
+                <input type="checkbox" name="mushroom" checked={registerData.mushroom} 
+                 onChange={(e) => setRegisterData({ ...registerData, mushroom: e.target.checked })}/>
+                 <span>Mushroom Dashboard</span>
+                <input type="checkbox" name="poly" checked={registerData.poly} 
+                 onChange={(e) => setRegisterData({ ...registerData, poly: e.target.checked })}/>
+                 <span>Polyhouse Dashboard</span>
+              </div>
+              <div style={{ marginTop: '10px' }}>
+                <button type="submit" className="l1">Register</button>
+                <button type="button" onClick={closeRegisterModal} className="cancel-btn">Cancel</button>
               </div>
             </form>
           </div>
@@ -449,14 +409,16 @@ function Main() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<App />} />
-        <Route path="/dash" element={<MushDash />} />
-        <Route path="/mushdash" element={<MushroomDashboard />} />
-        <Route path="/rooms" element={<RoomDetails />} />
-        <Route path="/gate" element={<Gate />} />
+        <Route element={<AppLayout />}>
+          <Route path="/dash" element={<MushDash />} />
+          <Route path="/mushdash" element={<MushroomDashboard />} />
+          <Route path="/rooms" element={<RoomDetails />} />
+          <Route path="/gate" element={<Gate />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   );
 }
 
-const root = ReactDOM.createRoot(document.getElementById("root"));
+const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(<Main />);
