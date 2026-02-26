@@ -24,10 +24,10 @@ const gateways = [
 const userGatewayAssignments = {
   mushuser: ["356789012345678", "356789011122233"],
   "user@example.com": ["356789098765432"],
-  "9876543210": ["356789012345678"],
+  9876543210: ["356789012345678"],
 };
 const gatewayRoomAssignments = {
-  "356789012345678": [
+  356789012345678: [
     { room: "Room 1", temp: 24, hum: 78, co2: 560, type: "Oyster" },
     { room: "Room 2", temp: 23, hum: 74, co2: 545, type: "Button" },
     { room: "Room 3", temp: 24, hum: 78, co2: 560, type: "Oyster" },
@@ -35,10 +35,10 @@ const gatewayRoomAssignments = {
     { room: "Room 5", temp: 23, hum: 74, co2: 545, type: "Button" },
     { room: "Room 6", temp: 23, hum: 74, co2: 545, type: "Button" },
   ],
-  "356789098765432": [
+  356789098765432: [
     { room: "Room 3", temp: 25, hum: 76, co2: 590, type: "Chestnut" },
   ],
-  "356789011122233": [
+  356789011122233: [
     { room: "Room 4", temp: 22, hum: 72, co2: 530, type: "Oyster" },
     { room: "Room 5", temp: 24, hum: 75, co2: 575, type: "Button" },
   ],
@@ -75,7 +75,8 @@ const users = [
 ];
 
 const getVegetationMessage = (user) => {
-  if (user?.mushroom && user?.poly) return "Registered for Mushroom + Polyhouse dashboards";
+  if (user?.mushroom && user?.poly)
+    return "Registered for Mushroom + Polyhouse dashboards";
   if (user?.mushroom) return "Registered for Mushroom dashboard";
   if (user?.poly) return "Registered for Polyhouse dashboard";
   return "No vegetation selected";
@@ -85,7 +86,7 @@ app.post("/api/login", (req, res) => {
   const { loginType, identifier, password } = req.body;
 
   const user = users.find(
-    (u) => u[loginType] === identifier && u.password === password
+    (u) => u[loginType] === identifier && u.password === password,
   );
 
   if (user) {
@@ -120,7 +121,7 @@ app.post("/api/register", (req, res) => {
   }
 
   // Hard-coded responses based on selection
-  
+
   if (mushroom && poly) {
     vegetationMessage = "Registered for Mushroom + Polyhouse dashboards";
   } else if (mushroom) {
@@ -131,7 +132,7 @@ app.post("/api/register", (req, res) => {
 
   // check if already exists
   const existingUser = users.find(
-    (u) => u.email === email || u.phone === phone
+    (u) => u.email === email || u.phone === phone,
   );
 
   if (existingUser) {
@@ -152,18 +153,27 @@ app.post("/api/register", (req, res) => {
   });
   console.log("Registered Users:", users);
 
-  return res.json({ success: true, message: "Registration successful!", vegitation: vegetationMessage});
+  return res.json({
+    success: true,
+    message: "Registration successful!",
+    vegitation: vegetationMessage,
+  });
 });
 
 app.post("/api/user/profile", (req, res) => {
   const { identifier } = req.body;
 
   if (!identifier) {
-    return res.status(400).json({ success: false, message: "identifier is required" });
+    return res
+      .status(400)
+      .json({ success: false, message: "identifier is required" });
   }
 
   const user = users.find(
-    (u) => u.username === identifier || u.email === identifier || u.phone === identifier
+    (u) =>
+      u.username === identifier ||
+      u.email === identifier ||
+      u.phone === identifier,
   );
 
   if (!user) {
@@ -188,11 +198,16 @@ app.post("/api/user/update", (req, res) => {
   const { identifier, name, email, phone, password, mushroom, poly } = req.body;
 
   if (!identifier) {
-    return res.status(400).json({ success: false, message: "identifier is required" });
+    return res
+      .status(400)
+      .json({ success: false, message: "identifier is required" });
   }
 
   const userIndex = users.findIndex(
-    (u) => u.username === identifier || u.email === identifier || u.phone === identifier
+    (u) =>
+      u.username === identifier ||
+      u.email === identifier ||
+      u.phone === identifier,
   );
 
   if (userIndex === -1) {
@@ -200,23 +215,32 @@ app.post("/api/user/update", (req, res) => {
   }
 
   if (!name || !email || !phone || !password) {
-    return res.status(400).json({ success: false, message: "All fields are required" });
+    return res
+      .status(400)
+      .json({ success: false, message: "All fields are required" });
   }
   if (!mushroom && !poly) {
     return res
       .status(400)
-      .json({ success: false, message: "Please select at least one vegetation option" });
+      .json({
+        success: false,
+        message: "Please select at least one vegetation option",
+      });
   }
 
   if (!/^\d{10}$/.test(phone)) {
-    return res.status(400).json({ success: false, message: "Phone must be 10 digits" });
+    return res
+      .status(400)
+      .json({ success: false, message: "Phone must be 10 digits" });
   }
 
   const duplicate = users.find(
-    (u, idx) => idx !== userIndex && (u.email === email || u.phone === phone)
+    (u, idx) => idx !== userIndex && (u.email === email || u.phone === phone),
   );
   if (duplicate) {
-    return res.status(409).json({ success: false, message: "Email or phone already exists" });
+    return res
+      .status(409)
+      .json({ success: false, message: "Email or phone already exists" });
   }
 
   users[userIndex] = {
@@ -253,7 +277,7 @@ app.post("/api/gateways/by-user", (req, res) => {
 
   const assignedImeis = userGatewayAssignments[userName] || [];
   const assignedGateways = gateways.filter((gateway) =>
-    assignedImeis.includes(gateway.imei)
+    assignedImeis.includes(gateway.imei),
   );
 
   return res.json({
@@ -329,6 +353,51 @@ app.post("/api/room/:name", (req, res) => {
   roomConfigs[name] = config;
   console.log(`Saved configuration for ${name}:`, config);
   res.json({ success: true, message: `Configuration for ${name} saved.` });
+});
+
+app.post("/api/gateways/add", (req, res) => {
+  const { userName, name, imei } = req.body;
+
+  if (!userName || !name || !imei) {
+    return res.status(400).json({
+      success: false,
+      message: "userName, name and imei are required",
+    });
+  }
+
+  if (!/^\d+$/.test(imei)) {
+    return res.status(400).json({
+      success: false,
+      message: "imei must contain only numbers",
+    });
+  }
+
+  const trimmedName = String(name).trim();
+  const trimmedImei = String(imei).trim();
+  const existingGateway = gateways.find(
+    (gateway) => gateway.imei === trimmedImei,
+  );
+
+  if (!existingGateway) {
+    gateways.push({ name: trimmedName, imei: trimmedImei });
+  }
+
+  const assignedImeis = userGatewayAssignments[userName] || [];
+  if (!assignedImeis.includes(trimmedImei)) {
+    userGatewayAssignments[userName] = [...assignedImeis, trimmedImei];
+  }
+
+  const assignedGateways = gateways.filter((gateway) =>
+    (userGatewayAssignments[userName] || []).includes(gateway.imei),
+  );
+
+  return res.json({
+    success: true,
+    message: "Gateway added successfully",
+    userName,
+    gateway: { name: trimmedName, imei: trimmedImei },
+    gateways: assignedGateways,
+  });
 });
 
 // Start server

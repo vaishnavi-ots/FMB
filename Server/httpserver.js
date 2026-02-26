@@ -11,8 +11,8 @@ app.use(express.json());
 
 app.post("/api/register", async (req, res) => {
   try {
-    const { name, email, phone, password } = req.body;
-    if (!name || !email || !phone || !password) {
+    const { username, email, phone, password } = req.body;
+    if (!username || !email || !phone || !password) {
       return res
         .status(400)
         .json({ success: false, message: "All fields are required" });
@@ -136,6 +136,41 @@ app.post("/api/login", async (req, res) => {
 //     .findOne({}, { sort: { _id: -1 } });
 //   res.json(query.data);
 // });
+
+app.post("/api/user/profile", (req, res) => {
+  console.log(req.body);
+  // const { identifier } = req.body;
+
+  // if (!identifier) {
+  //   return res
+  //     .status(400)
+  //     .json({ success: false, message: "identifier is required" });
+  // }
+
+  // const user = users.find(
+  //   (u) =>
+  //     u.username === identifier ||
+  //     u.email === identifier ||
+  //     u.phone === identifier,
+  // );
+
+  // if (!user) {
+  //   return res.status(404).json({ success: false, message: "User not found" });
+  // }
+
+  // return res.json({
+  //   success: true,
+  //   user: {
+  //     name: user.name || "",
+  //     email: user.email || "",
+  //     phone: user.phone || "",
+  //     password: user.password || "",
+  //     username: user.username || "",
+  //     mushroom: Boolean(user.mushroom),
+  //     poly: Boolean(user.poly),
+  //   },
+  // });
+});
 
 app.listen(8888, () => {
   console.log("Server running on http://localhost:8888");
