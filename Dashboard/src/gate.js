@@ -9,8 +9,11 @@ export default function Gate() {
   const stateGateways = Array.isArray(location.state?.gateways)
     ? location.state.gateways
     : null;
-  const userName =
-    location.state?.userName || localStorage.getItem("loggedInUserName") || "";
+  const username =
+    location.state?.username ||
+    localStorage.getItem("loggedInUsername") ||
+    localStorage.getItem("loggedInUserName") ||
+    "";
   const [gateways, setGateways] = useState([]);
   const [loading, setLoading] = useState(!stateGateways);
   const [cardLoadingImei, setCardLoadingImei] = useState("");
@@ -60,7 +63,7 @@ export default function Gate() {
         const response = await fetch(`${CONFIG.BASE_IP}/api/gateways/by-user`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userName }),
+          body: JSON.stringify({ username }),
         });
         const data = await response.json();
 
@@ -100,7 +103,7 @@ export default function Gate() {
     return () => {
       isMounted = false;
     };
-  }, [stateGateways, userName]);
+  }, [stateGateways, username]);
 
   return (
     <div className="room-dashboard">
