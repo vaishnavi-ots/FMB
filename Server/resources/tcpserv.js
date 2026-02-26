@@ -1,7 +1,7 @@
 import {
   parseAvlData as _parseAvlData,
   bigtolittlejson as _bigtolittlejson,
-} from "./fmb225parser.js";
+} from "../lib/fmb225parser.js";
 import { createServer } from "net";
 import { MongoClient } from "mongodb";
 
