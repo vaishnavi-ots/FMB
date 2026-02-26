@@ -20,7 +20,10 @@ const PAGE_THEME_CLASS = {
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const userName = localStorage.getItem("loggedInUserName") || "User";
+  const username =
+    localStorage.getItem("loggedInUsername") ||
+    localStorage.getItem("loggedInUserName") ||
+    "User";
   const isGateRoute = location.pathname === "/gate";
   const isRoomsRoute = location.pathname === "/rooms";
   const isMushdashRoute = location.pathname === "/mushdash";
@@ -45,7 +48,7 @@ export default function AppLayout() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [showProfilePassword, setShowProfilePassword] = useState(false);
   const [profileData, setProfileData] = useState({
-    name: "",
+    username: "",
     email: "",
     phone: "",
     password: "",
@@ -62,7 +65,7 @@ export default function AppLayout() {
   useEffect(() => {
     let isMounted = true;
 
-    if (!isGateRoute || !userName) {
+    if (!isGateRoute || !username) {
       return () => {
         isMounted = false;
       };
@@ -76,7 +79,7 @@ export default function AppLayout() {
         const response = await fetch(`${CONFIG.BASE_IP}/api/gateways/by-user`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userName }),
+          body: JSON.stringify({ username }),
         });
         const data = await response.json();
 
@@ -116,7 +119,7 @@ export default function AppLayout() {
     return () => {
       isMounted = false;
     };
-  }, [isGateRoute, userName]);
+  }, [isGateRoute, username]);
 
   const openAddGatewayModal = () => {
     setShowAddGatewayModal(true);
@@ -128,7 +131,7 @@ export default function AppLayout() {
     setNewGatewayImei("");
   };
 
-  const handleAddGatewaySave = () => {
+  const handleAddGatewaySave = async () => {
     const name = newGatewayName.trim();
     const imei = newGatewayImei.trim();
 
@@ -142,16 +145,38 @@ export default function AppLayout() {
       return;
     }
 
+    if (!username || username === "User") {
+      alert("User session not found. Please login again.");
+      return;
+    }
+
     const alreadyExists = gateways.some((gateway) => gateway.imei === imei);
     if (alreadyExists) {
       alert("Gateway with this IMEI already exists");
       return;
     }
 
-    const updated = [...gateways, { name, imei }];
-    setGateways(updated);
-    localStorage.setItem("sidebarAddedGateways", JSON.stringify(updated));
-    closeAddGatewayModal();
+    try {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/gateways/add`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, name, imei }),
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data?.success) {
+        throw new Error(data?.message || "Unable to add gateway");
+      }
+
+      const updated = Array.isArray(data?.gateways)
+        ? data.gateways
+        : [...gateways, { name, imei }];
+      setGateways(updated);
+      localStorage.setItem("sidebarAddedGateways", JSON.stringify(updated));
+      closeAddGatewayModal();
+    } catch (_error) {
+      alert("Unable to add gateway");
+    }
   };
 
   const handleSidebarGatewayClick = async (gateway) => {
@@ -191,6 +216,7 @@ export default function AppLayout() {
 
   const handleLogout = () => {
     localStorage.removeItem("allowedVegetation");
+    localStorage.removeItem("loggedInUsername");
     localStorage.removeItem("loggedInUserName");
     localStorage.removeItem("selectedGatewayImei");
     navigate("/");
@@ -205,7 +231,7 @@ export default function AppLayout() {
       const response = await fetch(`${CONFIG.BASE_IP}/api/user/profile`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: userName }),
+        body: JSON.stringify({ username }),
       });
       const data = await response.json();
 
@@ -214,7 +240,7 @@ export default function AppLayout() {
       }
 
       setProfileData({
-        name: data.user?.name || "",
+        username: data.user?.username || "",
         email: data.user?.email || "",
         phone: data.user?.phone || "",
         password: data.user?.password || "",
@@ -224,7 +250,7 @@ export default function AppLayout() {
     } catch (_error) {
       alert("Unable to load profile details");
       setProfileData({
-        name: "",
+        username: "",
         email: "",
         phone: "",
         password: "",
@@ -238,8 +264,7 @@ export default function AppLayout() {
 
   const handleSaveProfile = async () => {
     const payload = {
-      identifier: userName,
-      name: profileData.name.trim(),
+      username,
       email: profileData.email.trim(),
       phone: profileData.phone.trim(),
       password: profileData.password.trim(),
@@ -247,7 +272,7 @@ export default function AppLayout() {
       poly: Boolean(profileData.poly),
     };
 
-    if (!payload.name || !payload.email || !payload.phone || !payload.password) {
+    if (!payload.email || !payload.phone || !payload.password) {
       alert("Please fill in all profile fields");
       return;
     }
@@ -443,11 +468,9 @@ export default function AppLayout() {
               <>
                 <input
                   type="text"
-                  placeholder="Full Name"
-                  value={profileData.name}
-                  onChange={(e) =>
-                    setProfileData((prev) => ({ ...prev, name: e.target.value }))
-                  }
+                  placeholder="Username"
+                  value={profileData.username}
+                  disabled
                 />
                 <input
                   type="email"

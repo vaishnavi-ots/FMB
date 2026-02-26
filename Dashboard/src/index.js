@@ -16,10 +16,12 @@ function App() {
   const [showModal, setShowModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
   const [otpRequested, setOtpRequested] = useState(false);
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [registerData, setRegisterData] = useState({
-    name: '',
+    username: '',
     email: '',
     phone: '',
     password: '',
@@ -177,6 +179,7 @@ function App() {
   const openModal = (type) => {
     setLoginType(type);
     setOtpRequested(false);
+    setShowLoginPassword(false);
     setIdentifier('');
     setPassword('');
     setShowModal(true);
@@ -186,6 +189,7 @@ function App() {
     setShowModal(false);
     setLoginType(null);
     setOtpRequested(false);
+    setShowLoginPassword(false);
   };
 
   const handleSubmit = async (e) => {
@@ -207,6 +211,7 @@ function App() {
         if (response.ok && responseData?.responseData?.message === 'OTP sent successfully') {
           setOtpRequested(true);
           setPassword('');
+          setShowLoginPassword(false);
           alert(responseData.message || 'OTP sent to your phone number');
         } else {
           alert(responseData?.message || 'Failed to send OTP');
@@ -233,11 +238,12 @@ function App() {
 
       if (response.ok && data.success) {
         const vegetation = data.vegitation || data.vegetation || '';
-        const userName = data.userName || identifier;
+        const username = data.username || identifier;
         localStorage.setItem('allowedVegetation', vegetation);
-        localStorage.setItem('loggedInUserName', userName);
+        localStorage.setItem('loggedInUsername', username);
+        localStorage.removeItem('loggedInUserName');
         closeModal();
-        navigate('/dash', { state: { vegetation, userName } });
+        navigate('/dash', { state: { vegetation, username } });
       } else {
         alert(data.message || 'Login failed');
       }
@@ -259,17 +265,19 @@ function App() {
   // ---------- Registration ----------
   const openRegisterModal = () => {
     setShowRegisterModal(true);
+    setShowRegisterPassword(false);
     setShowModal(false);
   };
 
   const closeRegisterModal = () => {
     setShowRegisterModal(false);
+    setShowRegisterPassword(false);
   };
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-    const { name, email, phone, password, mushroom, poly } = registerData;
-    if (!name || !email || !phone || !password) {
+    const { username, email, phone, password, mushroom, poly } = registerData;
+    if (!username || !email || !phone || !password) {
       alert('Please fill in all fields');
       return;
     }
@@ -290,7 +298,8 @@ function App() {
 
       if (response.ok && data.success) {
         alert(data.message);
-        setRegisterData({ name: '', email: '', phone: '', password: '', mushroom:false, poly:false});
+        setRegisterData({ username: '', email: '', phone: '', password: '', mushroom:false, poly:false});
+        setShowRegisterPassword(false);
         closeRegisterModal();
       } else {
         alert(data.message || 'Registration failed');
@@ -337,22 +346,45 @@ function App() {
                 />
               )}
               {(loginType !== 'phone' || otpRequested) && (
-                <input
-                  type={loginType === 'phone' ? 'tel' : 'password'}
-                  placeholder={loginType === 'phone' ? 'Enter OTP' : 'Enter password'}
-                  value={password}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (loginType === 'phone') {
-                      const numbersOnly = value.replace(/\D/g, '');
+                loginType === 'phone' ? (
+                  <input
+                    type="tel"
+                    placeholder="Enter OTP"
+                    value={password}
+                    onChange={(e) => {
+                      const numbersOnly = e.target.value.replace(/\D/g, '');
                       setPassword(numbersOnly);
-                    } else {
-                      setPassword(value);
-                    }
-                  }}
-                  maxLength={loginType === 'phone' ? 6 : undefined}
-                  inputMode={loginType === 'phone' ? 'numeric' : undefined}
-                />
+                    }}
+                    maxLength={6}
+                    inputMode="numeric"
+                  />
+                ) : (
+                  <div className="profile-password-row">
+                    <input
+                      type={showLoginPassword ? 'text' : 'password'}
+                      placeholder="Enter password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="profile-password-toggle-btn"
+                      aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                      title={showLoginPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowLoginPassword((prev) => !prev)}
+                    >
+                      {showLoginPassword ? (
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3.27 2 2 3.27l4.2 4.2C4.2 8.95 2.72 10.8 2 12c1.73 2.88 4.81 6 10 6 2.1 0 3.95-.53 5.54-1.4L20.73 20 22 18.73 3.27 2Zm8.77 8.77 1.96 1.96a2.97 2.97 0 0 1-1.96-1.96Zm-3.02-3.02 1.64 1.64a2.98 2.98 0 0 1 3.95 3.95l1.64 1.64c.48-.82.75-1.8.75-2.98a5 5 0 0 0-7.98-4.25ZM12 6c5.19 0 8.27 3.12 10 6-.53.89-1.39 2.14-2.62 3.26l-1.42-1.42A8.91 8.91 0 0 0 19.88 12C18.25 9.27 15.57 7.5 12 7.5c-.64 0-1.25.06-1.83.18L8.94 6.45A10.82 10.82 0 0 1 12 6Z" />
+                        </svg>
+                      ) : (
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 5c-5.19 0-8.27 3.12-10 6 1.73 2.88 4.81 6 10 6s8.27-3.12 10-6c-1.73-2.88-4.81-6-10-6Zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.5A1.5 1.5 0 1 0 12 9a1.5 1.5 0 0 0 0 3.5Z" />
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+                )
               )}
               <div style={{ marginTop: '10px' }}>
                 <button type="submit" className="l1">
@@ -371,14 +403,37 @@ function App() {
           <div className="modal">
             <h3>Create New Account</h3>
             <form onSubmit={handleRegisterSubmit}>
-              <input type="text" placeholder="Full Name" value={registerData.name} onChange={(e) => setRegisterData({ ...registerData, name: e.target.value })}/>
+              <input type="text" placeholder="Username" value={registerData.username} onChange={(e) => setRegisterData({ ...registerData, username: e.target.value })}/>
               <input type="email" placeholder="Email Id" value={registerData.email} onChange={(e) => setRegisterData({ ...registerData, email: e.target.value })}/>
               <input type="tel" placeholder="Phone Number" maxLength={10} value={registerData.phone} 
                 onChange={(e) => {const numbersOnly = e.target.value.replace(/\D/g, '');
                   setRegisterData({ ...registerData, phone: numbersOnly });
                 }}/>
-              <input type="password" placeholder="Create Password" value={registerData.password}
-                onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}/>
+              <div className="profile-password-row">
+                <input
+                  type={showRegisterPassword ? 'text' : 'password'}
+                  placeholder="Create Password"
+                  value={registerData.password}
+                  onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
+                />
+                <button
+                  type="button"
+                  className="profile-password-toggle-btn"
+                  aria-label={showRegisterPassword ? 'Hide password' : 'Show password'}
+                  title={showRegisterPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowRegisterPassword((prev) => !prev)}
+                >
+                  {showRegisterPassword ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3.27 2 2 3.27l4.2 4.2C4.2 8.95 2.72 10.8 2 12c1.73 2.88 4.81 6 10 6 2.1 0 3.95-.53 5.54-1.4L20.73 20 22 18.73 3.27 2Zm8.77 8.77 1.96 1.96a2.97 2.97 0 0 1-1.96-1.96Zm-3.02-3.02 1.64 1.64a2.98 2.98 0 0 1 3.95 3.95l1.64 1.64c.48-.82.75-1.8.75-2.98a5 5 0 0 0-7.98-4.25ZM12 6c5.19 0 8.27 3.12 10 6-.53.89-1.39 2.14-2.62 3.26l-1.42-1.42A8.91 8.91 0 0 0 19.88 12C18.25 9.27 15.57 7.5 12 7.5c-.64 0-1.25.06-1.83.18L8.94 6.45A10.82 10.82 0 0 1 12 6Z" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 5c-5.19 0-8.27 3.12-10 6 1.73 2.88 4.81 6 10 6s8.27-3.12 10-6c-1.73-2.88-4.81-6-10-6Zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm0-2.5A1.5 1.5 0 1 0 12 9a1.5 1.5 0 0 0 0 3.5Z" />
+                    </svg>
+                  )}
+                </button>
+              </div>
               <p style={{fontWeight:'bold'}}>Please select your vegetation</p>
               <div className="checkbox-row">
                 <input type="checkbox" name="mushroom" checked={registerData.mushroom} 

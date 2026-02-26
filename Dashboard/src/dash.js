@@ -13,8 +13,11 @@ export default function MushDash() {
     localStorage.getItem("allowedVegetation") ||
     ""
   ).toLowerCase();
-  const userName =
-    location.state?.userName || localStorage.getItem("loggedInUserName") || "";
+  const username =
+    location.state?.username ||
+    localStorage.getItem("loggedInUsername") ||
+    localStorage.getItem("loggedInUserName") ||
+    "";
 
   const hasVegetationValue = Boolean(vegetation);
   const showMushroom = hasVegetationValue
@@ -26,7 +29,7 @@ export default function MushDash() {
 
   // navigation handlers
   const handleMushroomClick = async () => {
-    if (!userName) {
+    if (!username) {
       alert("User name is not available. Please login again.");
       return;
     }
@@ -35,7 +38,7 @@ export default function MushDash() {
       const response = await fetch(`${CONFIG.BASE_IP}/api/gateways/by-user`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userName }),
+        body: JSON.stringify({ username }),
       });
       const data = await response.json();
 
@@ -46,7 +49,7 @@ export default function MushDash() {
 
       navigate("/gate", {
         state: {
-          userName,
+          username,
           gateways: Array.isArray(data?.gateways) ? data.gateways : [],
         },
       });
