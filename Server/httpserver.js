@@ -86,10 +86,10 @@ app.post("/api/login", async (req, res) => {
           .json({ success: false, message: "Invalid email or password" });
       }
     } else if (req.body.loginType === "username") {
-      const data = await client
-        .db("FMB")
-        .collection("Users")
-        .findOne({ name: req.body.identifier, password: req.body.password });
+      const data = await client.db("FMB").collection("Users").findOne({
+        username: req.body.identifier,
+        password: req.body.password,
+      });
       if (data) {
         res.json({
           success: true,
@@ -129,6 +129,106 @@ app.post("/api/login", async (req, res) => {
   }
 });
 
+app.post("/api/user/profile", async (req, res) => {
+  try {
+    console.log(req.body);
+    if (!req.body) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Request body is required" });
+    }
+    console.log("apparom");
+    const query = await client
+      .db("FMB")
+      .collection("Users")
+      .findOne({ username: req.body.username });
+    if (!query) {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
+    }
+    console.log(query);
+    return res.json({
+      success: true,
+      user: query,
+    });
+  } catch (error) {
+    console.error("Error fetching user profile:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+app.post("/api/user/update", async (req, res) => {
+  try {
+    console.log(req.body);
+    const query = await client
+      .db("FMB")
+      .collection("Users")
+      .updateOne({ email: req.body.email }, { $set: req.body });
+    console.log(query);
+    if (query.modifiedCount === 1) {
+      return res.json({
+        success: true,
+        message: "Profile updated successfully",
+        vegitation: getVegetationMessage(users[userIndex]),
+      });
+    }
+    // const userIndex = users.findIndex((u) => u.username === username);
+
+    // if (userIndex === -1) {
+    //   return res
+    //     .status(404)
+    //     .json({ success: false, message: "User not found" });
+    // }
+
+    // if (!email || !phone || !password) {
+    //   return res
+    //     .status(400)
+    //     .json({ success: false, message: "All fields are required" });
+    // }
+    // if (!mushroom && !poly) {
+    //   return res.status(400).json({
+    //     success: false,
+    //     message: "Please select at least one vegetation option",
+    //   });
+    // }
+
+    // if (!/^\d{10}$/.test(phone)) {
+    //   return res
+    //     .status(400)
+    //     .json({ success: false, message: "Phone must be 10 digits" });
+    // }
+
+    // const duplicate = users.find(
+    //   (u, idx) => idx !== userIndex && (u.email === email || u.phone === phone),
+    // );
+    // if (duplicate) {
+    //   return res
+    //     .status(409)
+    //     .json({ success: false, message: "Email or phone already exists" });
+    // }
+
+    // users[userIndex] = {
+    //   ...users[userIndex],
+    //   username,
+    //   email,
+    //   phone,
+    //   password,
+    //   mushroom: Boolean(mushroom),
+    //   poly: Boolean(poly),
+    // };
+
+    // return res.json({
+    //   success: true,
+    //   message: "Profile updated successfully",
+    //   vegitation: getVegetationMessage(users[userIndex]),
+    // });
+  } catch (error) {
+    console.error("Error updating user profile:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
 // app.get("/api/rooms", async (req, res) => {
 //   const query = await client
 //     .db("FMB")
@@ -136,41 +236,6 @@ app.post("/api/login", async (req, res) => {
 //     .findOne({}, { sort: { _id: -1 } });
 //   res.json(query.data);
 // });
-
-app.post("/api/user/profile", (req, res) => {
-  console.log(req.body);
-  // const { identifier } = req.body;
-
-  // if (!identifier) {
-  //   return res
-  //     .status(400)
-  //     .json({ success: false, message: "identifier is required" });
-  // }
-
-  // const user = users.find(
-  //   (u) =>
-  //     u.username === identifier ||
-  //     u.email === identifier ||
-  //     u.phone === identifier,
-  // );
-
-  // if (!user) {
-  //   return res.status(404).json({ success: false, message: "User not found" });
-  // }
-
-  // return res.json({
-  //   success: true,
-  //   user: {
-  //     name: user.name || "",
-  //     email: user.email || "",
-  //     phone: user.phone || "",
-  //     password: user.password || "",
-  //     username: user.username || "",
-  //     mushroom: Boolean(user.mushroom),
-  //     poly: Boolean(user.poly),
-  //   },
-  // });
-});
 
 app.listen(8888, () => {
   console.log("Server running on http://localhost:8888");
