@@ -5,10 +5,20 @@ import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import './index.css';
 import MushDash from './dash';
 import MushroomDashboard from './mushdash';
-import RoomDetails from './rooms';
+import SensorDetails from './sensors';
 import CONFIG from "./config";
 import Gate from "./gate";
 import AppLayout from "./AppLayout";
+
+const toBoolean = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value.toLowerCase() === "true";
+  if (typeof value === "number") return value === 1;
+  return false;
+};
+
+const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const isValidPhone = (value) => /^\d{10}$/.test(value);
 
 
 function App() {
@@ -25,8 +35,8 @@ function App() {
     email: '',
     phone: '',
     password: '',
-    mushroom:'',
-    poly:''
+    mushroom: false,
+    poly: false
   });
 
   const navigate = useNavigate();
@@ -199,6 +209,10 @@ function App() {
         alert('Please enter phone number');
         return;
       }
+      if (!isValidPhone(identifier)) {
+        alert('Phone number must be 10 digits');
+        return;
+      }
       try {
         const response = await fetch(`${CONFIG.BASE_IP}/api/issueOtp`, {
           method: 'POST',
@@ -223,27 +237,43 @@ function App() {
       return;
     }
 
-    if (!identifier || !password) {
+    const trimmedIdentifier = identifier.trim();
+    if (!trimmedIdentifier || !password) {
       alert(loginType === 'phone' ? 'Please enter OTP' : 'Please fill in all fields');
+      return;
+    }
+    if (loginType === "email" && !isValidEmail(trimmedIdentifier)) {
+      alert("Please enter a valid email");
+      return;
+    }
+    if (loginType === "phone" && !otpRequested && !isValidPhone(trimmedIdentifier)) {
+      alert("Phone number must be 10 digits");
       return;
     }
     try {
       const response = await fetch(`${CONFIG.BASE_IP}/api/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ loginType, identifier, password }),
+        body: JSON.stringify({ loginType, identifier: trimmedIdentifier, password }),
       });
 
       const data = await response.json();
 
       if (response.ok && data.success) {
-        const vegetation = data.vegitation || data.vegetation || '';
         const username = data.username || identifier;
-        localStorage.setItem('allowedVegetation', vegetation);
+        const email = data.email || (loginType === "email" ? identifier : "");
+        if (!email) {
+          alert("Email not found for this account. Please contact admin.");
+          return;
+        }
+        const mushroom = toBoolean(data.mushroom);
+        const poly = toBoolean(data.poly);
+        localStorage.setItem('allowedMushroom', String(mushroom));
+        localStorage.setItem('allowedPoly', String(poly));
+        localStorage.setItem('loggedInEmail', email);
         localStorage.setItem('loggedInUsername', username);
-        localStorage.removeItem('loggedInUserName');
         closeModal();
-        navigate('/dash', { state: { vegetation, username } });
+        navigate('/dash', { state: { mushroom, poly, username, email } });
       } else {
         alert(data.message || 'Login failed');
       }
@@ -276,9 +306,23 @@ function App() {
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-    const { username, email, phone, password, mushroom, poly } = registerData;
+    const username = registerData.username.trim();
+    const email = registerData.email.trim();
+    const phone = registerData.phone.trim();
+    const password = registerData.password.trim();
+    const mushroom = toBoolean(registerData.mushroom);
+    const poly = toBoolean(registerData.poly);
+
     if (!username || !email || !phone || !password) {
       alert('Please fill in all fields');
+      return;
+    }
+    if (!isValidEmail(email)) {
+      alert("Please enter a valid email");
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      alert("Phone number must be 10 digits");
       return;
     }
     // At least one vegetation checkbox
@@ -291,7 +335,14 @@ function App() {
       const response = await fetch(`${CONFIG.BASE_IP}/api/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(registerData),
+        body: JSON.stringify({
+          username,
+          email,
+          phone,
+          password,
+          mushroom,
+          poly,
+        }),
       });
 
       const data = await response.json();
@@ -464,7 +515,7 @@ function Main() {
         <Route element={<AppLayout />}>
           <Route path="/dash" element={<MushDash />} />
           <Route path="/mushdash" element={<MushroomDashboard />} />
-          <Route path="/rooms" element={<RoomDetails />} />
+          <Route path="/sensors" element={<SensorDetails />} />
           <Route path="/gate" element={<Gate />} />
         </Route>
       </Routes>

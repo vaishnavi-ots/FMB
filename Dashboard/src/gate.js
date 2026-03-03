@@ -9,10 +9,9 @@ export default function Gate() {
   const stateGateways = Array.isArray(location.state?.gateways)
     ? location.state.gateways
     : null;
-  const username =
-    location.state?.username ||
-    localStorage.getItem("loggedInUsername") ||
-    localStorage.getItem("loggedInUserName") ||
+  const email =
+    location.state?.email ||
+    localStorage.getItem("loggedInEmail") ||
     "";
   const [gateways, setGateways] = useState([]);
   const [loading, setLoading] = useState(!stateGateways);
@@ -22,7 +21,7 @@ export default function Gate() {
   const handleGatewayClick = async (gateway) => {
     try {
       setCardLoadingImei(gateway.imei);
-      const response = await fetch(`${CONFIG.BASE_IP}/api/rooms/by-gateway`, {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/sensors/by-gateway`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imei: gateway.imei }),
@@ -37,7 +36,7 @@ export default function Gate() {
       navigate("/mushdash", {
         state: {
           gatewayImei: gateway.imei,
-          rooms: Array.isArray(data?.rooms) ? data.rooms : [],
+          sensors: Array.isArray(data?.sensors) ? data.sensors : [],
         },
       });
     } catch (_err) {
@@ -63,7 +62,7 @@ export default function Gate() {
         const response = await fetch(`${CONFIG.BASE_IP}/api/gateways/by-user`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username }),
+          body: JSON.stringify({ email }),
         });
         const data = await response.json();
 
@@ -103,7 +102,7 @@ export default function Gate() {
     return () => {
       isMounted = false;
     };
-  }, [stateGateways, username]);
+  }, [stateGateways, email]);
 
   return (
     <div className="room-dashboard">
