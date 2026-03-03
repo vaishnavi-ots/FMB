@@ -262,7 +262,7 @@ function App() {
       if (response.ok && data.success) {
         const username = data.username || identifier;
         const email = data.email || (loginType === "email" ? identifier : "");
-        if (!email) {
+        if (!email && loginType === "email") {
           alert("Email not found for this account. Please contact admin.");
           return;
         }
