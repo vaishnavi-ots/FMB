@@ -123,7 +123,7 @@ app.post("/api/register", (req, res) => {
 
 app.post("/api/user/profile", (req, res) => {
   const { email } = req.body;
-
+  console.log(req.body);
   const user = users.find((u) => u.email === email);
 
   if (!user) {
@@ -238,6 +238,63 @@ app.post("/api/sensors/by-gateway", (req, res) => {
   return res.json({
     imei,
     count: sensors.length,
+    sensors,
+  });
+});
+
+app.post("/api/sensors/rename", (req, res) => {
+  const gatewayImei = String(req.body?.gatewayImei || req.body?.imei || "").trim();
+  const oldSensorName = String(req.body?.oldSensorName || "").trim();
+  const newSensorName = String(req.body?.newSensorName || "").trim();
+
+  if (!gatewayImei || !oldSensorName || !newSensorName) {
+    return res.status(400).json({
+      success: false,
+      message: "gatewayImei, oldSensorName and newSensorName are required",
+    });
+  }
+
+  const sensors = gatewaySensorAssignments[gatewayImei];
+  if (!Array.isArray(sensors)) {
+    return res.status(404).json({
+      success: false,
+      message: "Gateway not found",
+    });
+  }
+
+  const duplicateName = sensors.some(
+    (sensor) => sensor.sensor === newSensorName && sensor.sensor !== oldSensorName
+  );
+  if (duplicateName) {
+    return res.status(409).json({
+      success: false,
+      message: "A room with this name already exists in this gateway",
+    });
+  }
+
+  const sensorIndex = sensors.findIndex((sensor) => sensor.sensor === oldSensorName);
+  if (sensorIndex === -1) {
+    return res.status(404).json({
+      success: false,
+      message: "Room not found in this gateway",
+    });
+  }
+
+  sensors[sensorIndex] = {
+    ...sensors[sensorIndex],
+    sensor: newSensorName,
+  };
+
+  if (sensorConfigs[oldSensorName] && oldSensorName !== newSensorName) {
+    sensorConfigs[newSensorName] = sensorConfigs[oldSensorName];
+    delete sensorConfigs[oldSensorName];
+  }
+
+  return res.json({
+    success: true,
+    message: "Room renamed successfully",
+    gateway: { imei: gatewayImei },
+    sensor: sensors[sensorIndex],
     sensors,
   });
 });
