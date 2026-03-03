@@ -7,31 +7,37 @@ const PAGE_TITLES = {
   "/dash": "Dashboard Home",
   "/gate": "Mushroom Gateways",
   "/mushdash": "Mushroom Dashboard",
-  "/rooms": "Room Details",
+  "/sensors": "Sensor Details",
 };
 
 const PAGE_THEME_CLASS = {
   "/dash": "app-theme-main",
   "/gate": "app-theme-main",
   "/mushdash": "app-theme-main",
-  "/rooms": "app-theme-main",
+  "/sensors": "app-theme-main",
 };
+
+const toBoolean = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") return value.toLowerCase() === "true";
+  if (typeof value === "number") return value === 1;
+  return false;
+};
+
+const isValidPhone = (value) => /^\d{10}$/.test(value);
 
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const username =
-    localStorage.getItem("loggedInUsername") ||
-    localStorage.getItem("loggedInUserName") ||
-    "User";
+  const email = localStorage.getItem("loggedInEmail") || "";
   const isGateRoute = location.pathname === "/gate";
-  const isRoomsRoute = location.pathname === "/rooms";
+  const isSensorsRoute = location.pathname === "/sensors";
   const isMushdashRoute = location.pathname === "/mushdash";
-  const roomPageTitle = location.state?.room?.room
-    ? `🍄 ${location.state.room.room} Configuration`
-    : "Room Details";
-  const pageTitle = isRoomsRoute
-    ? roomPageTitle
+  const sensorPageTitle = location.state?.sensor?.sensor
+    ? `🍄 ${location.state.sensor.sensor} Configuration`
+    : "Sensor Details";
+  const pageTitle = isSensorsRoute
+    ? sensorPageTitle
     : PAGE_TITLES[location.pathname] || "Dashboard";
   const themeClass = PAGE_THEME_CLASS[location.pathname] || "app-theme-main";
   const [gateways, setGateways] = useState([]);
@@ -65,7 +71,7 @@ export default function AppLayout() {
   useEffect(() => {
     let isMounted = true;
 
-    if (!isGateRoute || !username) {
+    if (!isGateRoute || !email) {
       return () => {
         isMounted = false;
       };
@@ -79,7 +85,7 @@ export default function AppLayout() {
         const response = await fetch(`${CONFIG.BASE_IP}/api/gateways/by-user`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username }),
+          body: JSON.stringify({ email }),
         });
         const data = await response.json();
 
@@ -119,7 +125,7 @@ export default function AppLayout() {
     return () => {
       isMounted = false;
     };
-  }, [isGateRoute, username]);
+  }, [isGateRoute, email]);
 
   const openAddGatewayModal = () => {
     setShowAddGatewayModal(true);
@@ -145,7 +151,7 @@ export default function AppLayout() {
       return;
     }
 
-    if (!username || username === "User") {
+    if (!email) {
       alert("User session not found. Please login again.");
       return;
     }
@@ -160,7 +166,7 @@ export default function AppLayout() {
       const response = await fetch(`${CONFIG.BASE_IP}/api/gateways/add`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, name, imei }),
+        body: JSON.stringify({ email, name, imei }),
       });
       const data = await response.json();
 
@@ -182,7 +188,7 @@ export default function AppLayout() {
   const handleSidebarGatewayClick = async (gateway) => {
     try {
       setGatewayListLoadingImei(gateway.imei);
-      const response = await fetch(`${CONFIG.BASE_IP}/api/rooms/by-gateway`, {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/sensors/by-gateway`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imei: gateway.imei }),
@@ -197,7 +203,7 @@ export default function AppLayout() {
       navigate("/mushdash", {
         state: {
           gatewayImei: gateway.imei,
-          rooms: Array.isArray(data?.rooms) ? data.rooms : [],
+          sensors: Array.isArray(data?.sensors) ? data.sensors : [],
         },
       });
     } catch (_error) {
@@ -215,9 +221,10 @@ export default function AppLayout() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("allowedVegetation");
+    localStorage.removeItem("allowedMushroom");
+    localStorage.removeItem("allowedPoly");
+    localStorage.removeItem("loggedInEmail");
     localStorage.removeItem("loggedInUsername");
-    localStorage.removeItem("loggedInUserName");
     localStorage.removeItem("selectedGatewayImei");
     navigate("/");
   };
@@ -231,7 +238,7 @@ export default function AppLayout() {
       const response = await fetch(`${CONFIG.BASE_IP}/api/user/profile`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username }),
+        body: JSON.stringify({ email }),
       });
       const data = await response.json();
 
@@ -244,8 +251,8 @@ export default function AppLayout() {
         email: data.user?.email || "",
         phone: data.user?.phone || "",
         password: data.user?.password || "",
-        mushroom: Boolean(data.user?.mushroom),
-        poly: Boolean(data.user?.poly),
+        mushroom: toBoolean(data.user?.mushroom),
+        poly: toBoolean(data.user?.poly),
       });
     } catch (_error) {
       alert("Unable to load profile details");
@@ -264,16 +271,24 @@ export default function AppLayout() {
 
   const handleSaveProfile = async () => {
     const payload = {
-      username,
-      email: profileData.email.trim(),
+      username: profileData.username.trim(),
+      email,
       phone: profileData.phone.trim(),
       password: profileData.password.trim(),
-      mushroom: Boolean(profileData.mushroom),
-      poly: Boolean(profileData.poly),
+      mushroom: toBoolean(profileData.mushroom),
+      poly: toBoolean(profileData.poly),
     };
 
     if (!payload.email || !payload.phone || !payload.password) {
       alert("Please fill in all profile fields");
+      return;
+    }
+    if (!payload.username) {
+      alert("Username is required");
+      return;
+    }
+    if (!isValidPhone(payload.phone)) {
+      alert("Phone number must be 10 digits");
       return;
     }
     if (!payload.mushroom && !payload.poly) {
@@ -295,7 +310,9 @@ export default function AppLayout() {
         throw new Error(data?.message || "Unable to save profile");
       }
 
-      localStorage.setItem("allowedVegetation", data?.vegitation || "");
+      localStorage.setItem("allowedMushroom", String(toBoolean(data?.mushroom)));
+      localStorage.setItem("allowedPoly", String(toBoolean(data?.poly)));
+      localStorage.setItem("loggedInUsername", payload.username);
       alert("Profile updated successfully");
       setShowProfileModal(false);
     } catch (_error) {
@@ -310,7 +327,7 @@ export default function AppLayout() {
       className={`app-shell ${themeClass} ${
         isSidebarOpen ? "app-shell-sidebar-open" : "app-shell-sidebar-collapsed"
       } ${isGateRoute ? "app-shell-gate-route" : ""} ${
-        isRoomsRoute ? "app-shell-rooms-route" : ""
+        isSensorsRoute ? "app-shell-sensors-route" : ""
       } ${isMushdashRoute ? "app-shell-mushdash-route" : ""
       }`}
     >
@@ -409,8 +426,8 @@ export default function AppLayout() {
             >
               Mushrooms
             </NavLink>
-            {location.pathname === "/rooms" && (
-              <span className="app-nav-link app-nav-link-active">Room Details</span>
+            {location.pathname === "/sensors" && (
+              <span className="app-nav-link app-nav-link-active">Sensor Details</span>
             )}
           </nav>
           )}
@@ -422,7 +439,7 @@ export default function AppLayout() {
         </aside>
         <main
           className={`app-content ${isGateRoute ? "app-content-gate-route" : ""} ${
-            isRoomsRoute ? "app-content-rooms-route" : ""
+            isSensorsRoute ? "app-content-sensors-route" : ""
           } ${isMushdashRoute ? "app-content-mushdash-route" : ""
           }`}
         >
@@ -470,15 +487,15 @@ export default function AppLayout() {
                   type="text"
                   placeholder="Username"
                   value={profileData.username}
-                  disabled
+                  onChange={(e) =>
+                    setProfileData((prev) => ({ ...prev, username: e.target.value }))
+                  }
                 />
                 <input
                   type="email"
                   placeholder="Email Id"
                   value={profileData.email}
-                  onChange={(e) =>
-                    setProfileData((prev) => ({ ...prev, email: e.target.value }))
-                  }
+                  disabled
                 />
                 <input
                   type="tel"

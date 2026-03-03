@@ -19,7 +19,7 @@ body, html {
   min-height: 100vh;
   overflow-x: hidden;
 }
-.app-shell-rooms-route {
+.app-shell-sensors-route {
   height: 100vh;
   overflow: hidden;
 }
@@ -118,7 +118,7 @@ body, html {
 .app-shell-mushdash-route .app-nav {
   overflow-y: hidden;
 }
-.app-shell-rooms-route .app-nav {
+.app-shell-sensors-route .app-nav {
   overflow-y: hidden;
 }
 .app-shell-gate-route .app-gateway-list {
@@ -294,10 +294,10 @@ body, html {
   min-height: 0;
   overflow-y: auto;
 }
-.app-content-rooms-route {
+.app-content-sensors-route {
   overflow: hidden;
 }
-.app-content-rooms-route .room-dashboard {
+.app-content-sensors-route .room-dashboard {
   height: calc(100vh - 72px);
   min-height: 0;
   overflow-y: auto;

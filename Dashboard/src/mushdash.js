@@ -6,28 +6,28 @@ import CONFIG from "./config";
 export default function MushroomDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
-  const stateRooms = Array.isArray(location.state?.rooms)
-    ? location.state.rooms
+  const stateSensors = Array.isArray(location.state?.sensors)
+    ? location.state.sensors
     : null;
   const gatewayImei =
     location.state?.gatewayImei || localStorage.getItem("selectedGatewayImei") || "";
 
-  const [rooms, setRooms] = useState(stateRooms || []);
+  const [sensors, setSensors] = useState(stateSensors || []);
 
   useEffect(() => {
-    if (stateRooms) {
-      setRooms(stateRooms);
+    if (stateSensors) {
+      setSensors(stateSensors);
       return;
     }
 
-    const fetchRooms = async () => {
+    const fetchSensors = async () => {
       try {
         if (!gatewayImei) {
-          setRooms([]);
+          setSensors([]);
           return;
         }
 
-        const response = await fetch(`${CONFIG.BASE_IP}/api/rooms/by-gateway`, {
+        const response = await fetch(`${CONFIG.BASE_IP}/api/sensors/by-gateway`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imei: gatewayImei }),
@@ -35,20 +35,20 @@ export default function MushroomDashboard() {
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data?.message || "Failed to fetch gateway rooms");
+          throw new Error(data?.message || "Failed to fetch gateway sensors");
         }
 
-        setRooms(Array.isArray(data?.rooms) ? data.rooms : []);
+        setSensors(Array.isArray(data?.sensors) ? data.sensors : []);
       } catch (error) {
-        console.error("Error fetching rooms:", error);
+        console.error("Error fetching sensors:", error);
       }
     };
 
-    fetchRooms();
-  }, [stateRooms, gatewayImei]);
+    fetchSensors();
+  }, [stateSensors, gatewayImei]);
 
-  const handleCardClick = (room) => {
-    navigate("/rooms", { state: { room } });
+  const handleCardClick = (sensor) => {
+    navigate("/sensors", { state: { sensor } });
   };
 
   const getCardWidthVw = (count) => {
@@ -57,7 +57,7 @@ export default function MushroomDashboard() {
     return Math.max(10, Math.min(28, 90 / count));
   };
 
-  const cardWidthVw = getCardWidthVw(rooms.length);
+  const cardWidthVw = getCardWidthVw(sensors.length);
 
   return (
     <div className="mushroom-dashboard">
@@ -65,22 +65,22 @@ export default function MushroomDashboard() {
         className="mushroom-cards-container"
         style={{ "--mush-card-width": `${cardWidthVw}vw` }}
       >
-        {rooms.map((room, index) => (
+        {sensors.map((sensor, index) => (
           <div
             key={index}
             className="mushroom-card"
-            onClick={() => handleCardClick(room)}
+            onClick={() => handleCardClick(sensor)}
             style={{ cursor: "pointer" }}
           >
             <div className="mushroom-cap">
-              <h2>{room.room}</h2>
+              <h2>{sensor.sensor}</h2>
               <div className="cap-spots"></div>
             </div>
             <div className="mushroom-stem">
-              <p>Temp: <strong>{room.temp}C</strong></p>
-              <p>Hum: <strong>{room.hum}%</strong></p>
-              <p>CO2: <strong>{room.co2} ppm</strong></p>
-              <p>Type: <strong>{room.type}</strong></p>
+              <p>Temp: <strong>{sensor.temp}C</strong></p>
+              <p>Hum: <strong>{sensor.hum}%</strong></p>
+              <p>CO2: <strong>{sensor.co2} ppm</strong></p>
+              <p>Type: <strong>{sensor.type}</strong></p>
             </div>
           </div>
         ))}

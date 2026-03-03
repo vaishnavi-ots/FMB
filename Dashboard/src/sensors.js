@@ -3,17 +3,17 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "./index.css";
 import CONFIG from "./config";
 
-export default function RoomDetails() {
+export default function SensorDetails() {
   const location = useLocation();
   const navigate = useNavigate();
-  const room = location.state?.room;
+  const sensor = location.state?.sensor;
 
   useEffect(() => {
-    if (room?.room) {
+    if (sensor?.sensor) {
       const fetchConfig = async () => {
         try {
-          const response = await fetch(`${CONFIG.BASE_IP}/api/room/${room.room}`);
-          if (!response.ok) throw new Error("Room config not found");
+          const response = await fetch(`${CONFIG.BASE_IP}/api/sensor/${sensor.sensor}`);
+          if (!response.ok) throw new Error("Sensor config not found");
           const data = await response.json();
 
           setTypes(prev => {
@@ -40,7 +40,7 @@ export default function RoomDetails() {
             data.co2Range?.low || data.co2Range?.high ||
             data.harvest?.substrate || data.harvest?.totalHarvest || data.harvest?.dailyHarvest;
 
-          // If room has data, disable editing by default
+          // If sensor has data, disable editing by default
           setIsEditable(!hasData);
 
           // -------- LOAD NOTES FROM SERVER --------
@@ -70,14 +70,14 @@ export default function RoomDetails() {
             setNotes({});
           }
         } catch (error) {
-          console.error("Error loading room config:", error);
+          console.error("Error loading sensor config:", error);
           setIsEditable(true); // editable if fetch fails or no data
         }
       };
 
       fetchConfig();
     }
-  }, [room]);
+  }, [sensor]);
 
   const [isEditable, setIsEditable] = useState(true);
   const [types, setTypes] = useState(["Oyster", "Button"]);
@@ -130,7 +130,7 @@ export default function RoomDetails() {
   };
 
   const handleSave = async () => {
-    if (!room?.room) return;
+    if (!sensor?.sensor) return;
     const configData = {
       type: selectedType,
       stage,
@@ -143,7 +143,7 @@ export default function RoomDetails() {
     };
 
     try {
-      const response = await fetch(`${CONFIG.BASE_IP}/api/room/${room.room}`, {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/sensor/${sensor.sensor}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(configData),
@@ -161,8 +161,8 @@ export default function RoomDetails() {
     setIsEditable(true);
   };
 
-  if (!room) {
-    return <h2 style={{ textAlign: "center", marginTop: "50px" }}>No room data found.</h2>;
+  if (!sensor) {
+    return <h2 style={{ textAlign: "center", marginTop: "50px" }}>No sensor data found.</h2>;
   }
 
   return (
