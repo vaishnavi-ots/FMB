@@ -19,7 +19,7 @@ const userGatewayAssignments = {
   "mushuser@example.com": ["356789012345678", "356789011122233"],
 };
 const gatewaySensorAssignments = {
-  "356789012345678": [
+  356789012345678: [
     { sensor: "Room 1", temp: 24, hum: 78, co2: 560, type: "Oyster" },
     { sensor: "Room 2", temp: 23, hum: 74, co2: 545, type: "Button" },
     { sensor: "Room 3", temp: 24, hum: 78, co2: 560, type: "Oyster" },
@@ -27,10 +27,10 @@ const gatewaySensorAssignments = {
     { sensor: "Room 5", temp: 23, hum: 74, co2: 545, type: "Button" },
     { sensor: "Room 6", temp: 23, hum: 74, co2: 545, type: "Button" },
   ],
-  "356789098765432": [
+  356789098765432: [
     { sensor: "Room 3", temp: 25, hum: 76, co2: 590, type: "Chestnut" },
   ],
-  "356789011122233": [
+  356789011122233: [
     { sensor: "Room 4", temp: 22, hum: 72, co2: 530, type: "Oyster" },
     { sensor: "Room 5", temp: 24, hum: 75, co2: 575, type: "Button" },
   ],
@@ -75,7 +75,7 @@ app.post("/api/login", (req, res) => {
   const { loginType, identifier, password } = req.body;
 
   const user = users.find(
-    (u) => u[loginType] === identifier && u.password === password
+    (u) => u[loginType] === identifier && u.password === password,
   );
 
   if (user) {
@@ -192,7 +192,7 @@ app.post("/api/gateways/by-user", (req, res) => {
   const safeEmail = email || "";
   const assignedImeis = userGatewayAssignments[safeEmail] || [];
   const assignedGateways = gateways.filter((gateway) =>
-    assignedImeis.includes(gateway.imei)
+    assignedImeis.includes(gateway.imei),
   );
 
   return res.json({
@@ -207,7 +207,9 @@ app.post("/api/gateways/add", (req, res) => {
   const safeEmail = String(email || "").trim();
   const trimmedName = String(name || "").trim();
   const trimmedImei = String(imei || "").trim();
-  const existingGateway = gateways.find((gateway) => gateway.imei === trimmedImei);
+  const existingGateway = gateways.find(
+    (gateway) => gateway.imei === trimmedImei,
+  );
 
   if (!existingGateway) {
     gateways.push({ name: trimmedName, imei: trimmedImei });
@@ -220,9 +222,9 @@ app.post("/api/gateways/add", (req, res) => {
   }
 
   const assignedGateways = gateways.filter((gateway) =>
-    (userGatewayAssignments[assignmentKey] || []).includes(gateway.imei)
+    (userGatewayAssignments[assignmentKey] || []).includes(gateway.imei),
   );
-
+  console.log(assignedGateways);
   return res.json({
     success: true,
     message: "Gateway added successfully",
@@ -243,7 +245,9 @@ app.post("/api/sensors/by-gateway", (req, res) => {
 });
 
 app.post("/api/sensors/rename", (req, res) => {
-  const gatewayImei = String(req.body?.gatewayImei || req.body?.imei || "").trim();
+  const gatewayImei = String(
+    req.body?.gatewayImei || req.body?.imei || "",
+  ).trim();
   const oldSensorName = String(req.body?.oldSensorName || "").trim();
   const newSensorName = String(req.body?.newSensorName || "").trim();
 
@@ -263,7 +267,8 @@ app.post("/api/sensors/rename", (req, res) => {
   }
 
   const duplicateName = sensors.some(
-    (sensor) => sensor.sensor === newSensorName && sensor.sensor !== oldSensorName
+    (sensor) =>
+      sensor.sensor === newSensorName && sensor.sensor !== oldSensorName,
   );
   if (duplicateName) {
     return res.status(409).json({
@@ -272,7 +277,9 @@ app.post("/api/sensors/rename", (req, res) => {
     });
   }
 
-  const sensorIndex = sensors.findIndex((sensor) => sensor.sensor === oldSensorName);
+  const sensorIndex = sensors.findIndex(
+    (sensor) => sensor.sensor === oldSensorName,
+  );
   if (sensorIndex === -1) {
     return res.status(404).json({
       success: false,

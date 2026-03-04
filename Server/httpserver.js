@@ -24,9 +24,13 @@ app.post("/api/register", async (req, res) => {
           upsert: true,
         },
       );
-      console.log("User registration result:", storeInDb);
       if (storeInDb.acknowledged) {
-        res.json({ success: true, message: "Registration successful!" });
+        res.json({
+          success: true,
+          message: "Registration successful!",
+          mushroom: req.body.mushroom,
+          poly: req.body.poly,
+        });
       }
     }
   } catch (error) {
@@ -68,7 +72,6 @@ app.post("/api/issueOtp", async (req, res) => {
 
 app.post("/api/login", async (req, res) => {
   try {
-    console.log(req.body);
     if (req.body.loginType === "email") {
       const data = await client
         .db("FMB")
@@ -90,6 +93,7 @@ app.post("/api/login", async (req, res) => {
         username: req.body.identifier,
         password: req.body.password,
       });
+      console.log(data);
       if (data) {
         res.json({
           success: true,
@@ -131,13 +135,11 @@ app.post("/api/login", async (req, res) => {
 
 app.post("/api/user/profile", async (req, res) => {
   try {
-    console.log(req.body);
     if (!req.body) {
       return res
         .status(400)
         .json({ success: false, message: "Request body is required" });
     }
-    console.log("apparom");
     const query = await client
       .db("FMB")
       .collection("Users")
@@ -147,7 +149,6 @@ app.post("/api/user/profile", async (req, res) => {
         .status(404)
         .json({ success: false, message: "User not found" });
     }
-    console.log(query);
     return res.json({
       success: true,
       user: query,
@@ -166,65 +167,106 @@ app.post("/api/user/update", async (req, res) => {
       .collection("Users")
       .updateOne({ email: req.body.email }, { $set: req.body });
     console.log(query);
-    if (query.modifiedCount === 1) {
+    if (query.matchedCount === 1) {
       return res.json({
         success: true,
         message: "Profile updated successfully",
-        vegitation: getVegetationMessage(users[userIndex]),
+        mushroom: req.body.mushroom,
+        poly: req.body.poly,
       });
+    } else {
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
     }
-    // const userIndex = users.findIndex((u) => u.username === username);
-
-    // if (userIndex === -1) {
-    //   return res
-    //     .status(404)
-    //     .json({ success: false, message: "User not found" });
-    // }
-
-    // if (!email || !phone || !password) {
-    //   return res
-    //     .status(400)
-    //     .json({ success: false, message: "All fields are required" });
-    // }
-    // if (!mushroom && !poly) {
-    //   return res.status(400).json({
-    //     success: false,
-    //     message: "Please select at least one vegetation option",
-    //   });
-    // }
-
-    // if (!/^\d{10}$/.test(phone)) {
-    //   return res
-    //     .status(400)
-    //     .json({ success: false, message: "Phone must be 10 digits" });
-    // }
-
-    // const duplicate = users.find(
-    //   (u, idx) => idx !== userIndex && (u.email === email || u.phone === phone),
-    // );
-    // if (duplicate) {
-    //   return res
-    //     .status(409)
-    //     .json({ success: false, message: "Email or phone already exists" });
-    // }
-
-    // users[userIndex] = {
-    //   ...users[userIndex],
-    //   username,
-    //   email,
-    //   phone,
-    //   password,
-    //   mushroom: Boolean(mushroom),
-    //   poly: Boolean(poly),
-    // };
-
-    // return res.json({
-    //   success: true,
-    //   message: "Profile updated successfully",
-    //   vegitation: getVegetationMessage(users[userIndex]),
-    // });
   } catch (error) {
     console.error("Error updating user profile:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+app.post("/api/gateways/by-user", async (req, res) => {
+  try {
+    const query = await client
+      .db("FMB")
+      .collection("Gateways")
+      .find({ email: req.body.email })
+      .project({ _id: 0, name: 1, imei: 1 })
+      .toArray();
+    if (query.length > 0) {
+      return res.json({
+        email: req.body.email,
+        count: query.length,
+        gateways: query,
+      });
+    } else {
+      return res.json({
+        email: req.body.email,
+        count: 0,
+        gateways: [],
+      });
+    }
+  } catch (error) {
+    console.error("Error fetching gateways for user:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+app.post("/api/gateways/add", async (req, res) => {
+  try {
+    const storeInDb = await client
+      .db("FMB")
+      .collection("Gateways")
+      .insertOne(req.body);
+    if (storeInDb.acknowledged) {
+      const query = await client
+        .db("FMB")
+        .collection("Gateways")
+        .find({ email: req.body.email })
+        .project({ _id: 0, name: 1, imei: 1 })
+        .toArray();
+
+      return res.json({
+        success: true,
+        message: "Gateway added successfully",
+        email: req.body.email,
+        gateways: query,
+      });
+    } else {
+      return res
+        .status(500)
+        .json({ success: false, message: "Failed to add gateway" });
+    }
+  } catch (error) {
+    console.error("Error adding gateway for user:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+app.post("/api/gatewayConfig/update", async (req, res) => {
+  try {
+    const storeInDb = await client
+      .db("FMB")
+      .collection("GatewayConfigs")
+      .updateOne(
+        { imei: req.body.imei },
+        { $set: req.body },
+        {
+          upsert: true,
+        },
+      );
+    if (storeInDb.acknowledged) {
+      res.json({
+        success: true,
+        message: "Config added successfully",
+      });
+    } else {
+      return res
+        .status(500)
+        .json({ success: false, message: "Failed to add gateway config" });
+    }
+  } catch (error) {
+    console.error("Error adding gateway config:", error);
     return res.status(500).json({ success: false, message: "Server error" });
   }
 });
