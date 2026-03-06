@@ -71,16 +71,16 @@ server.on("connection", function (sock) {
               sock.id,
           );
           const parsedResult = _parseAvlData(hexString);
-          const littleResult = _bigtolittlejson(parsedResult);
-          let json = {
-            timestamp: new Date(),
-            imei: sock.id,
-            data: littleResult,
-          };
-          const query = await client
-            .db("FMB")
-            .collection("data")
-            .insertOne(json);
+          // const littleResult = _bigtolittlejson(parsedResult);
+          // let json = {
+          //   timestamp: new Date(),
+          //   imei: sock.id,
+          //   data: littleResult,
+          // };
+          // const query = await client
+          //   .db("FMB")
+          //   .collection("data")
+          //   .insertOne(json);
           var cnt = parsedResult.meta.avlCount;
           var cntstr = cnt.toString(16);
           const paddedHexString = cntstr.padStart(8, "0");
