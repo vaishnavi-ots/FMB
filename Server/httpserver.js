@@ -271,6 +271,14 @@ app.post("/api/gatewayConfig/update", async (req, res) => {
   }
 });
 
+app.post("/api/sensors/by-gateway", async (req, res) => {
+  console.log(req.body);
+  const data = await client
+    .db("FMB")
+    .collection("GatewayConfigs")
+    .findOne({ imei: req.body.imei });
+  console.log(data);
+});
 // app.get("/api/rooms", async (req, res) => {
 //   const query = await client
 //     .db("FMB")

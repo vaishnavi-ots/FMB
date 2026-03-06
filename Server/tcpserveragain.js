@@ -9,9 +9,9 @@ import { MongoClient } from "mongodb";
 // const client = new MongoClient("mongodb://127.0.0.1:26045/");
 const client = new MongoClient("mongodb://testserv.ortusolis.in:26045/");
 const port = 4325;
-const host = "127.0.0.1";
+// const host = "127.0.0.1";
 // const host = "148.135.137.244";
-// const host = "82.29.166.34";
+const host = "82.29.166.34";
 const server = createServer();
 server.listen(port, host, () => {
   console.log("TCP Server is running on port " + port + ".");
@@ -118,6 +118,18 @@ server.on("connection", function (sock) {
               parsedModbus.modbus.address,
             );
 
+            var datjson = {
+              imei: sock.id,
+              address: parsedModbus.modbus.address,
+              humidity: parsedModbus.env.temperature_c,
+              temperature: parsedModbus.env.humidity_percent,
+            };
+
+            const query = await client
+              .db("FMB")
+              .collection("data")
+              .insertOne(datjson);
+
             const tempresponseBuffer = Buffer.from(fullfmbcom, "hex");
             sock.write(tempresponseBuffer);
 
@@ -132,6 +144,19 @@ server.on("connection", function (sock) {
               parsedModbus.env.co2_ppm,
               parsedModbus.modbus.address,
             );
+
+            var datjson = {
+              imei: sock.id,
+              address: parsedModbus.modbus.address,
+              humidity: parsedModbus.env.temperature_c,
+              temperature: parsedModbus.env.humidity_percent,
+              co2: parsedModbus.env.co2_ppm,
+            };
+
+            const query = await client
+              .db("FMB")
+              .collection("data")
+              .insertOne(datjson);
 
             const tempresponseBuffer = Buffer.from(fullfmbcom, "hex");
             sock.write(tempresponseBuffer);
@@ -237,8 +262,8 @@ async function msggen(temp, hum, co2, address) {
   hum = Math.round(hum);
   co2 = Math.round(co2);
 
-  let temphex = temp.toString(16).padStart(4, "0");
-  let humhex = hum.toString(16).padStart(4, "0");
+  let temphex = hum.toString(16).padStart(4, "0");
+  let humhex = temp.toString(16).padStart(4, "0");
   let co2hex = co2.toString(16).padStart(4, "0");
   let startadd = "";
   if (address === 2) {
