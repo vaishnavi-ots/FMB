@@ -12,7 +12,11 @@ export default function SensorDetails() {
     if (sensor?.sensor) {
       const fetchConfig = async () => {
         try {
-          const response = await fetch(`${CONFIG.BASE_IP}/api/sensor/${sensor.sensor}`);
+          const response = await fetch(`${CONFIG.BASE_IP}/api/getsensorconfig`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: sensor.sensor }),
+          });
           if (!response.ok) throw new Error("Sensor config not found");
           const data = await response.json();
 
@@ -143,7 +147,7 @@ export default function SensorDetails() {
     };
 
     try {
-      const response = await fetch(`${CONFIG.BASE_IP}/api/sensor/${sensor.sensor}`, {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/saveconfig/${sensor.sensor}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(configData),

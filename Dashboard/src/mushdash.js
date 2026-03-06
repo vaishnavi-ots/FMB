@@ -12,14 +12,26 @@ export default function MushroomDashboard() {
   const gatewayImei =
     location.state?.gatewayImei || localStorage.getItem("selectedGatewayImei") || "";
 
-  const [sensors, setSensors] = useState(stateSensors || []);
+  const normalizeSensor = (sensor) => {
+    const normalized = { ...(sensor || {}) };
+    normalized.sensor = sensor?.sensor || sensor?.name || "Unknown Room";
+    normalized.temp = sensor?.temp ?? sensor?.temperature ?? normalized.temp ?? "";
+    normalized.hum = sensor?.hum ?? sensor?.humidity ?? normalized.hum ?? "";
+    normalized.co2 = sensor?.co2 ?? sensor?.CO2 ?? normalized.co2 ?? "";
+    normalized.type = sensor?.type ?? normalized.type ?? "";
+    return normalized;
+  };
+
+  const [sensors, setSensors] = useState(
+    Array.isArray(stateSensors) ? stateSensors.map(normalizeSensor) : []
+  );
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0, index: -1 });
   const [editingIndex, setEditingIndex] = useState(-1);
   const [editingName, setEditingName] = useState("");
 
   useEffect(() => {
     if (stateSensors) {
-      setSensors(stateSensors);
+      setSensors(Array.isArray(stateSensors) ? stateSensors.map(normalizeSensor) : []);
       return;
     }
 
@@ -41,7 +53,9 @@ export default function MushroomDashboard() {
           throw new Error(data?.message || "Failed to fetch gateway sensors");
         }
 
-        setSensors(Array.isArray(data?.sensors) ? data.sensors : []);
+        setSensors(
+          Array.isArray(data?.sensors) ? data.sensors.map(normalizeSensor) : []
+        );
       } catch (error) {
         console.error("Error fetching sensors:", error);
       }
@@ -115,7 +129,7 @@ export default function MushroomDashboard() {
       }
 
       const updatedSensors = Array.isArray(data?.sensors)
-        ? data.sensors
+        ? data.sensors.map(normalizeSensor)
         : sensors.map((sensor, index) =>
             index === editingIndex ? { ...sensor, sensor: newSensorName } : sensor
           );
@@ -140,6 +154,7 @@ export default function MushroomDashboard() {
   };
 
   const cardWidthVw = getCardWidthVw(sensors.length);
+  const formatKey = (key) => key.toUpperCase() === "CO2" ? "CO2" : key.charAt(0).toUpperCase() + key.slice(1);
 
   return (
     <div className="mushroom-dashboard">
@@ -180,10 +195,13 @@ export default function MushroomDashboard() {
               <div className="cap-spots"></div>
             </div>
             <div className="mushroom-stem">
-              <p>Temp: <strong>{sensor.temp}C</strong></p>
-              <p>Hum: <strong>{sensor.hum}%</strong></p>
-              <p>CO2: <strong>{sensor.co2} ppm</strong></p>
-              <p>Type: <strong>{sensor.type}</strong></p>
+              {Object.entries(sensor)
+                .filter(([key]) => !["sensor", "name", "temperature", "humidity", "CO2"].includes(key))
+                .map(([key, value]) => (
+                  <p key={key}>
+                    {formatKey(key)}: <strong>{value === "" || value === null || value === undefined ? "-" : String(value)}</strong>
+                  </p>
+                ))}
             </div>
           </div>
         ))}
