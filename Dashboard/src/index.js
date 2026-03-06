@@ -260,8 +260,8 @@ function App() {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        const username = data.username || identifier;
-        const email = data.email || (loginType === "email" ? identifier : "");
+        const username = data.username || data.user?.username || identifier;
+        const email = data.email || data.user?.email || (loginType === "email" ? identifier : "");
         if (!email && loginType === "email") {
           alert("Email not found for this account. Please contact admin.");
           return;

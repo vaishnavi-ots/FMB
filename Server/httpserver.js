@@ -141,7 +141,7 @@ app.post("/api/user/profile", async (req, res) => {
     const query = await client
       .db("FMB")
       .collection("Users")
-      .findOne({ username: req.body.username });
+      .findOne({ email: req.body.email });
     if (!query) {
       return res
         .status(404)
