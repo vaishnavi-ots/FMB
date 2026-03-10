@@ -272,20 +272,40 @@ app.post("/api/gatewayConfig/update", async (req, res) => {
 });
 
 app.post("/api/sensors/by-gateway", async (req, res) => {
-  console.log(req.body);
   const data = await client
     .db("FMB")
     .collection("GatewayConfigs")
     .findOne({ imei: req.body.imei });
-  console.log(data);
+
+  const structuredArray = Object.entries(data.rs485add).map(([key, value]) => {
+    return { name: key, value: value };
+  });
+
+  for (let i = 0; i < structuredArray.length; i++) {
+    var sensorType = structuredArray[i].name;
+    if (structuredArray[i].name != "Displays") {
+      for (let j = 0; j < structuredArray[i].value.length; j++) {
+        var sensorAddress = structuredArray[i].value[j];
+        console.log(
+          "Sensor Type:",
+          sensorType,
+          "Sensor Address:",
+          sensorAddress,
+        );
+        const data = await client
+          .db("FMB")
+          .collection("data")
+          .find({ imei: req.body.imei, address: sensorAddress })
+          .sort({ _id: -1 })
+          .limit(1)
+          .toArray();
+        if (data.length > 0) {
+          console.log(data);
+        }
+      }
+    }
+  }
 });
-// app.get("/api/rooms", async (req, res) => {
-//   const query = await client
-//     .db("FMB")
-//     .collection("data")
-//     .findOne({}, { sort: { _id: -1 } });
-//   res.json(query.data);
-// });
 
 app.listen(8888, () => {
   console.log("Server running on http://localhost:8888");
