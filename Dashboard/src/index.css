@@ -996,7 +996,7 @@ select, input[type="date"], input[type="text"] {
     .action-btn {
       width: 45%;
     }
-    .gateway-card {
+  .gateway-card {
     width: 100%;
   }
 }
