@@ -135,6 +135,10 @@ export default function SensorDetails() {
 
   const handleSave = async () => {
     if (!sensor?.sensor) return;
+    const now = new Date();
+    const savedDate = now.toISOString().slice(0, 10);
+    const savedTime = now.toTimeString().slice(0, 8);
+    const cropAgeDays = calculateCropAgeDays(spawnDate);
     const configData = {
       type: selectedType,
       stage,
@@ -144,6 +148,9 @@ export default function SensorDetails() {
       co2Range,
       harvest: harvestData,
       notes,
+      savedDate,
+      savedTime,
+      cropAgeDays,
     };
 
     try {
@@ -158,6 +165,16 @@ export default function SensorDetails() {
       console.error("Error saving configuration:", error);
       alert("Failed to save configuration.");
     }
+  };
+
+  const calculateCropAgeDays = (dateValue) => {
+    if (!dateValue) return "";
+    const spawn = new Date(dateValue);
+    if (Number.isNaN(spawn.getTime())) return "";
+    const today = new Date();
+    const diffMs = today.getTime() - spawn.getTime();
+    if (diffMs < 0) return "0";
+    return String(Math.floor(diffMs / (1000 * 60 * 60 * 24)));
   };
 
   const handleEdit = () => {

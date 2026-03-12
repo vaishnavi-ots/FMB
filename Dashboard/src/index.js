@@ -6,6 +6,7 @@ import './index.css';
 import MushDash from './dash';
 import MushroomDashboard from './mushdash';
 import SensorDetails from './sensors';
+import Reports from './reports';
 import CONFIG from "./config";
 import Gate from "./gate";
 import AppLayout from "./AppLayout";
@@ -516,6 +517,7 @@ function Main() {
           <Route path="/dash" element={<MushDash />} />
           <Route path="/mushdash" element={<MushroomDashboard />} />
           <Route path="/sensors" element={<SensorDetails />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="/gate" element={<Gate />} />
         </Route>
       </Routes>

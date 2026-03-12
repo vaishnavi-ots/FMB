@@ -8,6 +8,7 @@ const PAGE_TITLES = {
   "/gate": "Mushroom Gateways",
   "/mushdash": "Mushroom Dashboard",
   "/sensors": "Sensor Details",
+  "/reports": "Reports",
 };
 
 const PAGE_THEME_CLASS = {
@@ -15,6 +16,7 @@ const PAGE_THEME_CLASS = {
   "/gate": "app-theme-main",
   "/mushdash": "app-theme-main",
   "/sensors": "app-theme-main",
+  "/reports": "app-theme-main",
 };
 
 const toBoolean = (value) => {
@@ -425,6 +427,14 @@ export default function AppLayout() {
               }
             >
               Mushrooms
+            </NavLink>
+            <NavLink
+              to="/reports"
+              className={({ isActive }) =>
+                isActive ? "app-nav-link app-nav-link-active" : "app-nav-link"
+              }
+            >
+              Reports
             </NavLink>
             {location.pathname === "/sensors" && (
               <span className="app-nav-link app-nav-link-active">Sensor Details</span>
