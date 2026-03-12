@@ -277,33 +277,125 @@ app.post("/api/sensors/by-gateway", async (req, res) => {
     .collection("GatewayConfigs")
     .findOne({ imei: req.body.imei });
 
-  const structuredArray = Object.entries(data.rs485add).map(([key, value]) => {
-    return { name: key, value: value };
-  });
+  var dataarray = [];
+  for (let i = 0; i < data.devices.length; i++) {
+    if (data.devices[i].type != "display") {
+      const sendata = await client
+        .db("FMB")
+        .collection("data")
+        .find({ imei: req.body.imei, address: data.devices[i].address })
+        .sort({ _id: -1 })
+        .project({ _id: 0, imei: 0, address: 0 })
+        .limit(1)
+        .toArray();
 
-  for (let i = 0; i < structuredArray.length; i++) {
-    var sensorType = structuredArray[i].name;
-    if (structuredArray[i].name != "Displays") {
-      for (let j = 0; j < structuredArray[i].value.length; j++) {
-        var sensorAddress = structuredArray[i].value[j];
-        console.log(
-          "Sensor Type:",
-          sensorType,
-          "Sensor Address:",
-          sensorAddress,
-        );
-        const data = await client
+      if (sendata.length > 0) {
+        console.log(data.devices[i].name);
+        sendata[0].sensor = data.devices[i].name;
+
+        const configData = await client
           .db("FMB")
-          .collection("data")
-          .find({ imei: req.body.imei, address: sensorAddress })
-          .sort({ _id: -1 })
-          .limit(1)
+          .collection("SensorConfigs")
+          .find({ name: data.devices[i].name }, { _id: 0 })
+          .project({ _id: 0 })
           .toArray();
-        if (data.length > 0) {
-          console.log(data);
+        if (configData.length > 0) {
+          sendata[0].type = configData[0].type;
         }
+        dataarray.push(sendata[0]);
       }
     }
+  }
+  res.json({
+    success: true,
+    imei: req.body.imei,
+    count: dataarray.length,
+    sensors: dataarray,
+  });
+});
+
+app.post("/api/sensors/rename", async (req, res) => {
+  const updateInDb = await client
+    .db("FMB")
+    .collection("GatewayConfigs")
+    .updateOne(
+      { imei: req.body.gatewayImei },
+      {
+        $set: {
+          "devices.$[device].name": req.body.newSensorName,
+        },
+      },
+      {
+        arrayFilters: [{ "device.name": req.body.oldSensorName }],
+      },
+    );
+  if (updateInDb.matchedCount === 1 && updateInDb.modifiedCount === 1) {
+    const updateInDbAgain = await client
+      .db("FMB")
+      .collection("SensorConfigs")
+      .updateOne(
+        { name: req.body.oldSensorName },
+        {
+          $set: {
+            name: req.body.newSensorName,
+          },
+        },
+      );
+    if (
+      updateInDbAgain.matchedCount === 1 &&
+      updateInDbAgain.modifiedCount === 1
+    ) {
+      return res.json({
+        success: true,
+        message: "Sensor renamed successfully in Gateway and Sensor configs",
+      });
+    }
+  } else if (updateInDb.matchedCount === 1 && updateInDb.modifiedCount === 0) {
+    return res.json({
+      success: true,
+      message: "Sensor name is the same as the old name",
+    });
+  } else {
+    return res
+      .status(404)
+      .json({ success: false, message: "Gateway or sensor not found" });
+  }
+});
+
+app.post("/api/saveconfig", async (req, res) => {
+  const storeInDb = await client
+    .db("FMB")
+    .collection("SensorConfigs")
+    .updateOne(
+      { name: req.body.name },
+      { $set: req.body },
+      {
+        upsert: true,
+      },
+    );
+  if (storeInDb.acknowledged) {
+    res.json({
+      success: true,
+      message: `Configuration for ${req.body.name} saved.`,
+    });
+  } else {
+    return res
+      .status(500)
+      .json({ success: false, message: "Failed to save configuration" });
+  }
+});
+
+app.post("/api/getsensorconfig", async (req, res) => {
+  const data = await client
+    .db("FMB")
+    .collection("SensorConfigs")
+    .find({ name: req.body.name }, { _id: 0 })
+    .project({ _id: 0 })
+    .toArray();
+  if (data) {
+    console.log(data[0]);
+    data[0].success = true;
+    res.json(data[0]);
   }
 });
 
