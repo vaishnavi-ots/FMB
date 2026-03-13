@@ -261,15 +261,21 @@ function App() {
       const data = await response.json();
 
       if (response.ok && data.success) {
-        const username = data.username || data.user?.username || identifier;
-        const email = data.email || data.user?.email || (loginType === "email" ? identifier : "");
+        const user = data.user || {};
+        const username = data.username || user.username || identifier;
+        const email =
+          data.email || user.email || (loginType === "email" ? identifier : "");
 
         if (!email && loginType === "email") {
           alert("Email not found for this account. Please contact admin.");
           return;
         }
-        const mushroom = toBoolean(data.mushroom);
-        const poly = toBoolean(data.poly);
+        const mushroom = toBoolean(
+          data.mushroom !== undefined ? data.mushroom : user.mushroom
+        );
+        const poly = toBoolean(
+          data.poly !== undefined ? data.poly : user.poly
+        );
         localStorage.setItem('allowedMushroom', String(mushroom));
         localStorage.setItem('allowedPoly', String(poly));
         localStorage.setItem('loggedInEmail', email);

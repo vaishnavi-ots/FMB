@@ -238,6 +238,7 @@ app.post("/api/sensors/by-gateway", (req, res) => {
   const { imei } = req.body;
   const sensors = gatewaySensorAssignments[imei] || [];
   return res.json({
+    success: true,
     imei,
     count: sensors.length,
     sensors,
@@ -342,22 +343,71 @@ const sensorConfigs = {
   },
 };
 
+app.post("/api/getreports", (req, res) => {
+  const { email, gatewayImei, date } = req.body || {};
+  if (!email || !gatewayImei || !date) {
+    return res
+      .status(400)
+      .json({ success: false, message: "email, gatewayImei, and date are required" });
+  }
+
+  const sensors = gatewaySensorAssignments[gatewayImei] || [];
+  const reports = sensors.map((sensor) => {
+    const roomName = sensor.sensor || "";
+    const config = roomName ? sensorConfigs[roomName] : null;
+
+    // Only include data saved on the selected date
+    const hasData = Boolean(config && config.savedDate === date);
+    const picked = hasData ? config : null;
+
+    return {
+      roomName,
+      type: picked?.type || "",
+      spawnDate: picked?.spawnDate || "",
+      stage: picked?.stage || "",
+      dailyHarvest: picked?.harvest?.dailyHarvest || "",
+      totalHarvest: picked?.harvest?.totalHarvest || "",
+      totalSubstrate: picked?.harvest?.substrate || "",
+      savedDate: picked?.savedDate || "",
+      savedTime: picked?.savedTime || "",
+      hasData,
+    };
+  });
+
+  return res.json({
+    success: true,
+    gatewayImei,
+    date,
+    reports,
+  });
+});
+
 // Get configuration for a specific sensor
 app.post("/api/getsensorconfig", (req, res) => {
   const { name } = req.body;
   if (!name) return res.status(400).json({ message: "Sensor name is required" });
   const sensor = sensorConfigs[name];
   if (!sensor) return res.status(404).json({ message: "Sensor not found" });
-  res.json(sensor);
+  res.json({ success: true, name, ...sensor });
 });
 
 // Save sensor configuration (in-memory)
-app.post("/api/saveconfig/:name", (req, res) => {
-  const { name } = req.params;
-  const config = req.body;
-  sensorConfigs[name] = config;
-  console.log(`Saved configuration for ${name}:`, config);
-  res.json({ success: true, message: `Configuration for ${name} saved.` });
+app.post("/api/saveconfig", (req, res) => {
+  const { name, ...config } = req.body || {};
+  const safeName = String(name || "").trim();
+  if (!safeName) {
+    return res.status(400).json({
+      success: false,
+      message: "Sensor name is required",
+    });
+  }
+  sensorConfigs[safeName] = { ...config, name: safeName };
+  console.log(`Saved configuration for ${safeName}:`, sensorConfigs[safeName]);
+  res.json({
+    success: true,
+    name: safeName,
+    message: `Configuration for ${safeName} saved.`,
+  });
 });
 
 // Start server
