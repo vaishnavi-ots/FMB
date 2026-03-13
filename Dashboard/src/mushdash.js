@@ -25,19 +25,23 @@ export default function MushroomDashboard() {
   const [sensors, setSensors] = useState(
     Array.isArray(stateSensors) ? stateSensors.map(normalizeSensor) : []
   );
+  const [errorMessage, setErrorMessage] = useState("");
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0, index: -1 });
   const [editingIndex, setEditingIndex] = useState(-1);
   const [editingName, setEditingName] = useState("");
 
   useEffect(() => {
+    console.log("MushroomDashboard effect: stateSensors present?", !!stateSensors);
+    console.log("MushroomDashboard effect: gatewayImei", gatewayImei);
     if (stateSensors) {
+      // console.log("MushroomDashboard effect: using state sensors, skipping fetch");
       setSensors(Array.isArray(stateSensors) ? stateSensors.map(normalizeSensor) : []);
-      return;
     }
 
     const fetchSensors = async () => {
       try {
         if (!gatewayImei) {
+          console.log("MushroomDashboard fetchSensors: missing gatewayImei, skipping fetch");
           setSensors([]);
           return;
         }
@@ -48,16 +52,25 @@ export default function MushroomDashboard() {
           body: JSON.stringify({ imei: gatewayImei }),
         });
         const data = await response.json();
+        console.log("Sensors by gateway response:", data);
 
         if (!response.ok) {
           throw new Error(data?.message || "Failed to fetch gateway sensors");
         }
 
-        setSensors(
-          Array.isArray(data?.sensors) ? data.sensors.map(normalizeSensor) : []
-        );
+        if (data?.success) {
+          setErrorMessage("");
+          setSensors(
+            Array.isArray(data?.sensors) ? data.sensors.map(normalizeSensor) : []
+          );
+        } else {
+          setSensors([]);
+          setErrorMessage(data?.message || "Failed to fetch gateway sensors");
+        }
       } catch (error) {
         console.error("Error fetching sensors:", error);
+        setSensors([]);
+        setErrorMessage(error?.message || "Failed to fetch gateway sensors");
       }
     };
 
@@ -128,11 +141,9 @@ export default function MushroomDashboard() {
         throw new Error(data?.message || "Failed to rename room");
       }
 
-      const updatedSensors = Array.isArray(data?.sensors)
-        ? data.sensors.map(normalizeSensor)
-        : sensors.map((sensor, index) =>
-            index === editingIndex ? { ...sensor, sensor: newSensorName } : sensor
-          );
+      const updatedSensors = sensors.map((sensor, index) =>
+        index === editingIndex ? { ...sensor, sensor: newSensorName } : sensor
+      );
       setSensors(updatedSensors);
       setEditingIndex(-1);
       setEditingName("");
@@ -162,6 +173,11 @@ export default function MushroomDashboard() {
         className="mushroom-cards-container"
         style={{ "--mush-card-width": `${cardWidthVw}vw` }}
       >
+        {errorMessage && sensors.length === 0 && (
+          <div className="mushroom-error" role="alert">
+            {errorMessage}
+          </div>
+        )}
         {sensors.map((sensor, index) => (
           <div
             key={index}

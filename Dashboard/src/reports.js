@@ -9,6 +9,9 @@ export default function Reports() {
   const [selectedGatewayImei, setSelectedGatewayImei] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [reportLoading, setReportLoading] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const [reportRows, setReportRows] = useState([]);
+  const [hasSearched, setHasSearched] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -77,6 +80,9 @@ export default function Reports() {
     }
 
     setReportLoading(true);
+    setReportError("");
+    setReportRows([]);
+    setHasSearched(true);
 
     try {
       const response = await fetch(`${CONFIG.BASE_IP}/api/getreports`, {
@@ -94,9 +100,10 @@ export default function Reports() {
         throw new Error(data?.message || "Failed to fetch reports");
       }
 
-      alert(data?.message || "Reports fetched successfully");
+      console.log("getreports response:", data);
+      setReportRows(Array.isArray(data?.reports) ? data.reports : []);
     } catch (_error) {
-      alert("Unable to fetch reports");
+      setReportError("Unable to fetch reports");
     } finally {
       setReportLoading(false);
     }
@@ -144,6 +151,73 @@ export default function Reports() {
           {reportLoading ? "Loading..." : "Get Reports"}
         </button>
       </form>
+
+      {reportError && <p style={{ color: "#b00020" }}>{reportError}</p>}
+
+      {hasSearched && !reportLoading && reportRows.length === 0 && (
+        <p style={{ marginTop: "12px" }}>
+          No reports found for the selected date.
+        </p>
+      )}
+
+      {reportRows.length > 0 && (
+        <div style={{ marginTop: "16px", overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th style={{ textAlign: "left", borderBottom: "1px solid #ccc", padding: "8px" }}>
+                  Room Name
+                </th>
+                <th style={{ textAlign: "left", borderBottom: "1px solid #ccc", padding: "8px" }}>
+                  Type
+                </th>
+                <th style={{ textAlign: "left", borderBottom: "1px solid #ccc", padding: "8px" }}>
+                  Spawn Date
+                </th>
+                <th style={{ textAlign: "left", borderBottom: "1px solid #ccc", padding: "8px" }}>
+                  Stage
+                </th>
+                <th style={{ textAlign: "left", borderBottom: "1px solid #ccc", padding: "8px" }}>
+                  Daily Harvest
+                </th>
+                <th style={{ textAlign: "left", borderBottom: "1px solid #ccc", padding: "8px" }}>
+                  Total Harvest
+                </th>
+                <th style={{ textAlign: "left", borderBottom: "1px solid #ccc", padding: "8px" }}>
+                  Total Substrate
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {reportRows.map((row, index) => (
+                <tr key={`${row.roomName}-${index}`}>
+                  <td style={{ padding: "8px", borderBottom: "1px solid #eee" }}>
+                    {row.roomName || "—"}
+                  </td>
+                  <td style={{ padding: "8px", borderBottom: "1px solid #eee" }}>
+                    {row.type || "—"}
+                  </td>
+                  <td style={{ padding: "8px", borderBottom: "1px solid #eee" }}>
+                    {row.spawnDate || "—"}
+                  </td>
+                  <td style={{ padding: "8px", borderBottom: "1px solid #eee" }}>
+                    {row.stage || "—"}
+                  </td>
+                  <td style={{ padding: "8px", borderBottom: "1px solid #eee" }}>
+                    {row.dailyHarvest || "—"}
+                  </td>
+                  <td style={{ padding: "8px", borderBottom: "1px solid #eee" }}>
+                    {row.totalHarvest || "—"}
+                  </td>
+                  <td style={{ padding: "8px", borderBottom: "1px solid #eee" }}>
+                    {row.totalSubstrate || "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
