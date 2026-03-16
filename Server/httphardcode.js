@@ -19,20 +19,41 @@ const userGatewayAssignments = {
   "mushuser@example.com": ["356789012345678", "356789011122233"],
 };
 const gatewaySensorAssignments = {
-  "356789012345678": [
-    { sensor: "Room 1", temp: 24, hum: 78, co2: 560, type: "Oyster"},
-    { sensor: "Room 2", temp: 23, hum: 74, co2: 545, type: "Button"},
-    { sensor: "Room 3", temp: 24, hum: 78, co2: 560, type: "Oyster"},
-    { sensor: "Room 4", temp: 23, hum: 74, co2: 545, type: "Button"},
-    { sensor: "Room 5", temp: 23, hum: 74, co2: 545, type: "Button"},
-    { sensor: "Room 6", temp: 23, hum: 74, co2: 545, type: "Button"},
+  356789012345678: [
+    { sensor: "Room 1", temp: 24, hum: 78, co2: 560, type: "Oyster" },
+    { sensor: "Room 2", temp: 23, hum: 74, co2: 545, type: "Button" },
+    { sensor: "Room 3", temp: 24, hum: 78, co2: 560, type: "Oyster" },
+    { sensor: "Room 4", temp: 23, hum: 74, co2: 545, type: "Button" },
+    { sensor: "Room 5", temp: 23, hum: 74, co2: 545, type: "Button" },
+    { sensor: "Room 6", temp: 23, hum: 74, co2: 545, type: "Button" },
   ],
-  "356789098765432": [
-    { sensor: "Room 3", temp: 25, hum: 76, co2: 590, type: "Chestnut", pressure: 1014 },
+  356789098765432: [
+    {
+      sensor: "Room 3",
+      temp: 25,
+      hum: 76,
+      co2: 590,
+      type: "Chestnut",
+      pressure: 1014,
+    },
   ],
-  "356789011122233": [
-    { sensor: "Room 4", temp: 22, hum: 72, co2: 530, type: "Oyster", pressure: 1010 },
-    { sensor: "Room 5", temp: 24, hum: 75, co2: 575, type: "Button", pressure: 1012 },
+  356789011122233: [
+    {
+      sensor: "Room 4",
+      temp: 22,
+      hum: 72,
+      co2: 530,
+      type: "Oyster",
+      pressure: 1010,
+    },
+    {
+      sensor: "Room 5",
+      temp: 24,
+      hum: 75,
+      co2: 575,
+      type: "Button",
+      pressure: 1012,
+    },
   ],
 };
 
@@ -348,7 +369,10 @@ app.post("/api/getreports", (req, res) => {
   if (!email || !gatewayImei || !date) {
     return res
       .status(400)
-      .json({ success: false, message: "email, gatewayImei, and date are required" });
+      .json({
+        success: false,
+        message: "email, gatewayImei, and date are required",
+      });
   }
 
   const sensors = gatewaySensorAssignments[gatewayImei] || [];
@@ -385,7 +409,8 @@ app.post("/api/getreports", (req, res) => {
 // Get configuration for a specific sensor
 app.post("/api/getsensorconfig", (req, res) => {
   const { name } = req.body;
-  if (!name) return res.status(400).json({ message: "Sensor name is required" });
+  if (!name)
+    return res.status(400).json({ message: "Sensor name is required" });
   const sensor = sensorConfigs[name];
   if (!sensor) return res.status(404).json({ message: "Sensor not found" });
   res.json({ success: true, name, ...sensor });
