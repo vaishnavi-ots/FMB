@@ -7,6 +7,10 @@ body, html {
   overflow-x: hidden;        /* Prevent side-scroll */
   overflow-y: auto;          /* Only scroll when needed */
 }
+:root {
+  --context-menu-x: 0px;
+  --context-menu-y: 0px;
+}
 #root {
   height: 100%;
 }
@@ -553,6 +557,21 @@ body, html {
   margin: 0 auto;
   align-items: flex-start;
 }
+.mushroom-cards-container.mush-width-1 {
+  --mush-card-width: 50vw;
+}
+.mushroom-cards-container.mush-width-2 {
+  --mush-card-width: 30vw;
+}
+.mushroom-cards-container.mush-width-3-4 {
+  --mush-card-width: 28vw;
+}
+.mushroom-cards-container.mush-width-5-6 {
+  --mush-card-width: 18vw;
+}
+.mushroom-cards-container.mush-width-7-plus {
+  --mush-card-width: 12vw;
+}
 .mushroom-card {
   --mush-card-size: clamp(220px, var(--mush-card-width, 30vw), 520px);
   display: flex;
@@ -560,6 +579,7 @@ body, html {
   align-items: center;
   width: min(100%, var(--mush-card-size));
   transition: transform 0.3s ease;
+  cursor: pointer;
 }
 .mushroom-card:hover {
   transform: scale(1.1);
@@ -615,6 +635,17 @@ body, html {
   margin: 5px 0;
   font-size: 0.9rem;
   color: #333;
+}
+.mushroom-context-menu {
+  position: fixed;
+  top: var(--context-menu-y);
+  left: var(--context-menu-x);
+  z-index: 1000;
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
 }
 .room-dashboard {
   min-height: 100vh;

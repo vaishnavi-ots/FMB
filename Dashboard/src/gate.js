@@ -3,6 +3,28 @@ import "./index.css";
 import CONFIG from "./config";
 import { useLocation, useNavigate } from "react-router-dom";
 
+const normalizeGateway = (gateway) => {
+  const imei = String(gateway?.imei ?? "").trim();
+  const name = String(gateway?.name ?? "").trim();
+  return { ...gateway, imei, name };
+};
+
+const mergeGateways = (backendGateways, localGateways) => {
+  const merged = [];
+  const seenImeis = new Set();
+
+  [...backendGateways, ...localGateways].forEach((gateway) => {
+    const normalized = normalizeGateway(gateway);
+    if (!normalized.imei || seenImeis.has(normalized.imei)) {
+      return;
+    }
+    seenImeis.add(normalized.imei);
+    merged.push(normalized);
+  });
+
+  return merged;
+};
+
 export default function Gate() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -50,7 +72,7 @@ export default function Gate() {
     let isMounted = true;
 
     if (stateGateways) {
-      setGateways(stateGateways);
+      setGateways(mergeGateways(stateGateways, []));
       setLoading(false);
       return () => {
         isMounted = false;
@@ -75,14 +97,10 @@ export default function Gate() {
         }
 
         const backendGateways = Array.isArray(data?.gateways) ? data.gateways : [];
-        const localGateways = JSON.parse(localStorage.getItem("sidebarAddedGateways") || "[]");
-        const merged = [...backendGateways];
-
-        localGateways.forEach((gw) => {
-          if (!merged.some((item) => item.imei === gw.imei)) {
-            merged.push(gw);
-          }
-        });
+        const localGateways = JSON.parse(
+          localStorage.getItem("sidebarAddedGateways") || "[]",
+        );
+        const merged = mergeGateways(backendGateways, localGateways);
 
         setGateways(merged);
       } catch (_err) {
