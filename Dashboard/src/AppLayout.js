@@ -28,6 +28,28 @@ const toBoolean = (value) => {
 
 const isValidPhone = (value) => /^\d{10}$/.test(value);
 
+const normalizeGateway = (gateway) => {
+  const imei = String(gateway?.imei ?? "").trim();
+  const name = String(gateway?.name ?? "").trim();
+  return { ...gateway, imei, name };
+};
+
+const mergeGateways = (backendGateways, localGateways) => {
+  const merged = [];
+  const seenImeis = new Set();
+
+  [...backendGateways, ...localGateways].forEach((gateway) => {
+    const normalized = normalizeGateway(gateway);
+    if (!normalized.imei || seenImeis.has(normalized.imei)) {
+      return;
+    }
+    seenImeis.add(normalized.imei);
+    merged.push(normalized);
+  });
+
+  return merged;
+};
+
 export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -100,14 +122,10 @@ export default function AppLayout() {
         }
 
         const backendGateways = Array.isArray(data?.gateways) ? data.gateways : [];
-        const localGateways = JSON.parse(localStorage.getItem("sidebarAddedGateways") || "[]");
-        const merged = [...backendGateways];
-
-        localGateways.forEach((gw) => {
-          if (!merged.some((item) => item.imei === gw.imei)) {
-            merged.push(gw);
-          }
-        });
+        const localGateways = JSON.parse(
+          localStorage.getItem("sidebarAddedGateways") || "[]",
+        );
+        const merged = mergeGateways(backendGateways, localGateways);
 
         setGateways(merged);
       } catch (_error) {
@@ -158,7 +176,9 @@ export default function AppLayout() {
       return;
     }
 
-    const alreadyExists = gateways.some((gateway) => gateway.imei === imei);
+    const alreadyExists = gateways.some(
+      (gateway) => normalizeGateway(gateway).imei === imei,
+    );
     if (alreadyExists) {
       alert("Gateway with this IMEI already exists");
       return;
@@ -179,8 +199,9 @@ export default function AppLayout() {
       const updated = Array.isArray(data?.gateways)
         ? data.gateways
         : [...gateways, { name, imei }];
-      setGateways(updated);
-      localStorage.setItem("sidebarAddedGateways", JSON.stringify(updated));
+      const merged = mergeGateways(updated, []);
+      setGateways(merged);
+      localStorage.setItem("sidebarAddedGateways", JSON.stringify(merged));
       closeAddGatewayModal();
     } catch (_error) {
       alert("Unable to add gateway");

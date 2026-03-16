@@ -12,18 +12,8 @@ export default function MushroomDashboard() {
   const gatewayImei =
     location.state?.gatewayImei || localStorage.getItem("selectedGatewayImei") || "";
 
-  const normalizeSensor = (sensor) => {
-    const normalized = { ...(sensor || {}) };
-    normalized.sensor = sensor?.sensor || sensor?.name || "Unknown Room";
-    normalized.temp = sensor?.temp ?? sensor?.temperature ?? normalized.temp ?? "";
-    normalized.hum = sensor?.hum ?? sensor?.humidity ?? normalized.hum ?? "";
-    normalized.co2 = sensor?.co2 ?? sensor?.CO2 ?? normalized.co2 ?? "";
-    normalized.type = sensor?.type ?? normalized.type ?? "";
-    return normalized;
-  };
-
   const [sensors, setSensors] = useState(
-    Array.isArray(stateSensors) ? stateSensors.map(normalizeSensor) : []
+    Array.isArray(stateSensors) ? stateSensors : []
   );
   const [errorMessage, setErrorMessage] = useState("");
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0, index: -1 });
@@ -35,7 +25,7 @@ export default function MushroomDashboard() {
     console.log("MushroomDashboard effect: gatewayImei", gatewayImei);
     if (stateSensors) {
       // console.log("MushroomDashboard effect: using state sensors, skipping fetch");
-      setSensors(Array.isArray(stateSensors) ? stateSensors.map(normalizeSensor) : []);
+      setSensors(Array.isArray(stateSensors) ? stateSensors : []);
     }
 
     const fetchSensors = async () => {
@@ -61,7 +51,7 @@ export default function MushroomDashboard() {
         if (data?.success) {
           setErrorMessage("");
           setSensors(
-            Array.isArray(data?.sensors) ? data.sensors.map(normalizeSensor) : []
+            Array.isArray(data?.sensors) ? data.sensors : []
           );
         } else {
           setSensors([]);
@@ -84,6 +74,13 @@ export default function MushroomDashboard() {
     window.addEventListener("click", closeContextMenu);
     return () => window.removeEventListener("click", closeContextMenu);
   }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!root) return;
+    root.style.setProperty("--context-menu-x", `${contextMenu.x}px`);
+    root.style.setProperty("--context-menu-y", `${contextMenu.y}px`);
+  }, [contextMenu.x, contextMenu.y]);
 
   const handleCardClick = (sensor) => {
     if (editingIndex !== -1) return;
@@ -158,20 +155,21 @@ export default function MushroomDashboard() {
     setEditingName("");
   };
 
-  const getCardWidthVw = (count) => {
-    if (count <= 1) return 50;
-    if (count === 2) return 30;
-    return Math.max(10, Math.min(28, 90 / count));
+  const getCardWidthClass = (count) => {
+    if (count <= 1) return "mush-width-1";
+    if (count === 2) return "mush-width-2";
+    if (count <= 4) return "mush-width-3-4";
+    if (count <= 6) return "mush-width-5-6";
+    return "mush-width-7-plus";
   };
 
-  const cardWidthVw = getCardWidthVw(sensors.length);
+  const cardWidthClass = getCardWidthClass(sensors.length);
   const formatKey = (key) => key.toUpperCase() === "CO2" ? "CO2" : key.charAt(0).toUpperCase() + key.slice(1);
 
   return (
     <div className="mushroom-dashboard">
       <div
-        className="mushroom-cards-container"
-        style={{ "--mush-card-width": `${cardWidthVw}vw` }}
+        className={`mushroom-cards-container ${cardWidthClass}`}
       >
         {errorMessage && sensors.length === 0 && (
           <div className="mushroom-error" role="alert">
@@ -183,7 +181,6 @@ export default function MushroomDashboard() {
             key={index}
             className="mushroom-card"
             onClick={() => handleCardClick(sensor)}
-            style={{ cursor: "pointer" }}
           >
             <div className="mushroom-cap">
               {editingIndex === index ? (
@@ -205,14 +202,14 @@ export default function MushroomDashboard() {
                 />
               ) : (
                 <h2 onContextMenu={(event) => handleRoomRightClick(event, index)}>
-                  {sensor.sensor}
+                  {sensor?.sensor ?? sensor?.name ?? ""}
                 </h2>
               )}
               <div className="cap-spots"></div>
             </div>
             <div className="mushroom-stem">
               {Object.entries(sensor)
-                .filter(([key]) => !["sensor", "name", "temperature", "humidity", "CO2"].includes(key))
+                .filter(([key]) => !["sensor", "name"].includes(key))
                 .map(([key, value]) => (
                   <p key={key}>
                     {formatKey(key)}: <strong>{value === "" || value === null || value === undefined ? "-" : String(value)}</strong>
@@ -229,17 +226,7 @@ export default function MushroomDashboard() {
             event.stopPropagation();
             startRename(contextMenu.index);
           }}
-          style={{
-            position: "fixed",
-            top: contextMenu.y,
-            left: contextMenu.x,
-            zIndex: 1000,
-            padding: "6px 10px",
-            border: "1px solid #ccc",
-            background: "#fff",
-            borderRadius: "6px",
-            cursor: "pointer",
-          }}
+          className="mushroom-context-menu"
         >
           Rename
         </button>
