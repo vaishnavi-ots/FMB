@@ -9,9 +9,9 @@ import { MongoClient } from "mongodb";
 // const client = new MongoClient("mongodb://127.0.0.1:26045/");
 const client = new MongoClient("mongodb://testserv.ortusolis.in:26045/");
 const port = 4325;
-// const host = "127.0.0.1";
+const host = "127.0.0.1";
 // const host = "148.135.137.244";
-const host = "82.29.166.34";
+// const host = "82.29.166.34";
 const server = createServer();
 server.listen(port, host, () => {
   console.log("TCP Server is running on port " + port + ".");
@@ -53,6 +53,10 @@ server.on("connection", function (sock) {
         console.log(responseBuffer);
         sock.write(responseBuffer);
       } else {
+        const readconf = await client
+          .db("FMB")
+          .collection("GatewayConfigs")
+          .findOne({ imei: sock.id });
         if (hexString.length > 70) {
           const now = new Date();
           const currentTime = now.toLocaleTimeString();
@@ -88,21 +92,42 @@ server.on("connection", function (sock) {
           console.log("Out: ");
           console.log(responseBuffer1);
           sock.write(responseBuffer1);
-          const hexResponseStrings =
-            "00000000000000100C010E0000000802030000000305F80100001181"; //for slave ID 2
-          const responseBuffers = Buffer.from(hexResponseStrings, "hex");
-          sock.write(responseBuffers);
-          console.log("RS485 REQ SENT TO 2 ");
-          console.log(responseBuffers);
 
-          const response = await processClientRequest(data);
+          //trial for logic
+          for (let i = 0; i < readconf.devices.length; i++) {
+            if (readconf.devices[i].type !== "display") {
+              var addstr = readconf.devices[i].address;
+              if (readconf.devices[i].address < 10) {
+                addstr = "0" + readconf.devices[i].address;
+              }
+              const hexResponseStrings =
+                "00000000000000100C010E00000008" +
+                addstr +
+                "030000000305F80100001181";
+              const responseBuffers = Buffer.from(hexResponseStrings, "hex");
+              sock.write(responseBuffers);
+              console.log("RS485 REQ SENT TO " + addstr);
+              console.log(responseBuffers);
+              const response = await processClientRequest(data);
+            }
+          }
+          //trial for logic
 
-          const hexResponseStringss =
-            "00000000000000100C010E0000000803030000000304290100001181"; //for slave ID 3
-          const responseBufferss = Buffer.from(hexResponseStringss, "hex");
-          sock.write(responseBufferss);
-          console.log("RS485 REQ SENT TO 3 ");
-          console.log(responseBufferss);
+          // const hexResponseStrings =
+          //   "00000000000000100C010E0000000802030000000305F80100001181"; //for slave ID 2
+          // const responseBuffers = Buffer.from(hexResponseStrings, "hex");
+          // sock.write(responseBuffers);
+          // console.log("RS485 REQ SENT TO 2 ");
+          // console.log(responseBuffers);
+
+          // const response = await processClientRequest(data);
+
+          // const hexResponseStringss =
+          //   "00000000000000100C010E0000000803030000000304290100001181"; //for slave ID 3
+          // const responseBufferss = Buffer.from(hexResponseStringss, "hex");
+          // sock.write(responseBufferss);
+          // console.log("RS485 REQ SENT TO 3 ");
+          // console.log(responseBufferss);
         } else if (hexString.length < 70) {
           const now = new Date();
           const currentTime = now.toLocaleTimeString();
