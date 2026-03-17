@@ -28,32 +28,11 @@ const gatewaySensorAssignments = {
     { sensor: "Room 6", temp: 23, hum: 74, co2: 545, type: "Button" },
   ],
   356789098765432: [
-    {
-      sensor: "Room 3",
-      temp: 25,
-      hum: 76,
-      co2: 590,
-      type: "Chestnut",
-      pressure: 1014,
-    },
+    { sensor: "Room 3", temp: 25, hum: 76, co2: 590, type: "Chestnut", pressure: 1014,},
   ],
   356789011122233: [
-    {
-      sensor: "Room 4",
-      temp: 22,
-      hum: 72,
-      co2: 530,
-      type: "Oyster",
-      pressure: 1010,
-    },
-    {
-      sensor: "Room 5",
-      temp: 24,
-      hum: 75,
-      co2: 575,
-      type: "Button",
-      pressure: 1012,
-    },
+    { sensor: "Room 4", temp: 22, hum: 72, co2: 530, type: "Oyster", pressure: 1010, },
+    { sensor: "Room 5", temp: 24, hum: 75, co2: 575, type: "Button", pressure: 1012, },
   ],
 };
 
@@ -364,6 +343,8 @@ const sensorConfigs = {
   },
 };
 
+const reportHistory = [];
+
 app.post("/api/getreports", (req, res) => {
   const { email, gatewayImei, date } = req.body || {};
   if (!email || !gatewayImei || !date) {
@@ -403,6 +384,47 @@ app.post("/api/getreports", (req, res) => {
     gatewayImei,
     date,
     reports,
+  });
+});
+
+app.post("/api/reportdata", (req, res) => {
+  const {
+    name,
+    type,
+    stage,
+    spawnDate,
+    substrate,
+    dailyHarvest,
+    totalHarvest,
+    savedDate,
+    savedTime,
+    cropAgeDays,
+  } = req.body || {};
+
+  if (!name) {
+    return res.status(400).json({
+      success: false,
+      message: "Sensor name is required",
+    });
+  }
+
+  reportHistory.push({
+    name,
+    type: type || "",
+    stage: stage || "",
+    spawnDate: spawnDate || "",
+    substrate: substrate || "",
+    dailyHarvest: dailyHarvest || "",
+    totalHarvest: totalHarvest || "",
+    savedDate: savedDate || "",
+    savedTime: savedTime || "",
+    cropAgeDays: cropAgeDays || "",
+    receivedAt: new Date().toISOString(),
+  });
+
+  return res.json({
+    success: true,
+    message: "Report data saved.",
   });
 });
 
