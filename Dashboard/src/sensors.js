@@ -35,6 +35,8 @@ export default function SensorDetails() {
           setHumRange(data.humRange || { low: "", high: "" });
           setCo2Range(data.co2Range || { low: "", high: "" });
           setHarvestData(data.harvest || { substrate: "", totalHarvest: "", dailyHarvest: "" });
+          setInitialStage(data.stage || "");
+          setInitialDailyHarvest(Number(data.harvest?.dailyHarvest || 0));
 
           // Determine if fetched data is empty
           const hasData =
@@ -92,6 +94,8 @@ export default function SensorDetails() {
 
   const [stage, setStage] = useState("");
   const [spawnDate, setSpawnDate] = useState("");
+  const [initialStage, setInitialStage] = useState("");
+  const [initialDailyHarvest, setInitialDailyHarvest] = useState(0);
 
   const [tempRange, setTempRange] = useState({ low: "", high: "" });
   const [humRange, setHumRange] = useState({ low: "", high: "" });
@@ -154,13 +158,48 @@ export default function SensorDetails() {
     };
 
     try {
-      const response = await fetch(`${CONFIG.BASE_IP}/api/saveconfig/${sensor.sensor}`, {
+      const response = await fetch(`${CONFIG.BASE_IP}/api/saveconfig`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(configData),
+        body: JSON.stringify({ name: sensor.sensor, ...configData }),
       });
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to save configuration.");
+      }
       const data = await response.json();
+      const stageChanged = String(stage || "") !== String(initialStage || "");
+      const dailyHarvestValue = Number(harvestData?.dailyHarvest || 0);
+      const dailyHarvestChanged = dailyHarvestValue !== Number(initialDailyHarvest || 0);
+
+      if (stageChanged || dailyHarvestChanged) {
+        try {
+          const reportPayload = {
+            name: sensor.sensor,
+            type: selectedType,
+            stage,
+            spawnDate,
+            substrate: harvestData.substrate,
+            dailyHarvest: harvestData.dailyHarvest,
+            totalHarvest: harvestData.totalHarvest,
+            savedDate,
+            savedTime,
+            cropAgeDays,
+          };
+          console.log("Report data payload:", reportPayload);
+          await fetch(`${CONFIG.BASE_IP}/api/reportdata`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(reportPayload),
+          });
+        } catch (reportError) {
+          console.error("Error sending report data:", reportError);
+        }
+      }
+
       alert(data.message || "Configuration saved!");
+      setInitialStage(stage || "");
+      setInitialDailyHarvest(dailyHarvestValue);
     } catch (error) {
       console.error("Error saving configuration:", error);
       alert("Failed to save configuration.");
