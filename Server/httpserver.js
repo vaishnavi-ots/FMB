@@ -93,7 +93,6 @@ app.post("/api/login", async (req, res) => {
         username: req.body.identifier,
         password: req.body.password,
       });
-      console.log(data);
       if (data) {
         res.json({
           success: true,
@@ -161,12 +160,10 @@ app.post("/api/user/profile", async (req, res) => {
 
 app.post("/api/user/update", async (req, res) => {
   try {
-    console.log(req.body);
     const query = await client
       .db("FMB")
       .collection("Users")
       .updateOne({ email: req.body.email }, { $set: req.body });
-    console.log(query);
     if (query.matchedCount === 1) {
       return res.json({
         success: true,
@@ -290,7 +287,6 @@ app.post("/api/sensors/by-gateway", async (req, res) => {
         .toArray();
 
       if (sendata.length > 0) {
-        console.log(data.devices[i].name);
         sendata[0].sensor = data.devices[i].name;
 
         const configData = await client
@@ -393,9 +389,72 @@ app.post("/api/getsensorconfig", async (req, res) => {
     .project({ _id: 0 })
     .toArray();
   if (data) {
-    console.log(data[0]);
     data[0].success = true;
     res.json(data[0]);
+  }
+});
+
+app.post("/api/reportdata", async (req, res) => {
+  try {
+    const storeInDb = await client
+      .db("FMB")
+      .collection("Reports")
+      .insertOne(req.body);
+    if (storeInDb.acknowledged) {
+      return res.json({
+        success: true,
+        message: "Report data saved.",
+      });
+    } else {
+      return res
+        .status(500)
+        .json({ success: false, message: "Failed to add gateway" });
+    }
+  } catch (error) {
+    console.error("Error adding gateway for user:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+app.post("/api/getreports", async (req, res) => {
+  const gat = await client
+    .db("FMB")
+    .collection("Gateways")
+    .findOne({ imei: req.body.gatewayImei, email: req.body.email });
+  if (!gat) {
+    return res
+      .status(404)
+      .json({ success: false, message: "Gateway not found for this user" });
+  }
+
+  const data = await client
+    .db("FMB")
+    .collection("GatewayConfigs")
+    .findOne({ imei: req.body.gatewayImei });
+  if (data) {
+    var reportDataArray = [];
+    for (let i = 0; i < data.devices.length; i++) {
+      if (data.devices[i].type != "display") {
+        const query = await client
+          .db("FMB")
+          .collection("Reports")
+          .find({ name: data.devices[i].name })
+          .project({ _id: 0 })
+          .toArray();
+        if (query.length > 0) {
+          reportDataArray = reportDataArray.concat(query);
+        }
+      }
+    }
+    res.json({
+      success: true,
+      imei: req.body.gatewayImei,
+      reports: reportDataArray,
+    });
+  } else {
+    return res
+      .status(404)
+      .json({ success: false, message: "Gateway not found" });
   }
 });
 
