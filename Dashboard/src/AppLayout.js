@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import "./index.css";
 import CONFIG from "./config";
@@ -34,11 +34,11 @@ const normalizeGateway = (gateway) => {
   return { ...gateway, imei, name };
 };
 
-const mergeGateways = (backendGateways, localGateways) => {
+const mergeGateways = (backendGateways) => {
   const merged = [];
   const seenImeis = new Set();
 
-  [...backendGateways, ...localGateways].forEach((gateway) => {
+  backendGateways.forEach((gateway) => {
     const normalized = normalizeGateway(gateway);
     if (!normalized.imei || seenImeis.has(normalized.imei)) {
       return;
@@ -54,6 +54,10 @@ export default function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const email = localStorage.getItem("loggedInEmail") || "";
+  const previousMobileViewportRef = useRef(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth <= 768 : false,
+  );
   const isGateRoute = location.pathname === "/gate";
   const isSensorsRoute = location.pathname === "/sensors";
   const isMushdashRoute = location.pathname === "/mushdash";
@@ -85,6 +89,29 @@ export default function AppLayout() {
     mushroom: false,
     poly: false,
   });
+
+  useEffect(() => {
+    const syncViewport = () => {
+      const isMobile = window.innerWidth <= 768;
+      setIsMobileViewport(isMobile);
+      const previousIsMobile = previousMobileViewportRef.current;
+
+      if (previousIsMobile === null) {
+        setIsSidebarOpen(!isMobile);
+      } else if (previousIsMobile !== isMobile) {
+        setIsSidebarOpen(!isMobile);
+      }
+
+      previousMobileViewportRef.current = isMobile;
+    };
+
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+
+    return () => {
+      window.removeEventListener("resize", syncViewport);
+    };
+  }, []);
 
   useEffect(() => {
     if (isGateRoute) {
@@ -122,12 +149,7 @@ export default function AppLayout() {
         }
 
         const backendGateways = Array.isArray(data?.gateways) ? data.gateways : [];
-        const localGateways = JSON.parse(
-          localStorage.getItem("sidebarAddedGateways") || "[]",
-        );
-        const merged = mergeGateways(backendGateways, localGateways);
-
-        setGateways(merged);
+        setGateways(mergeGateways(backendGateways));
       } catch (_error) {
         if (isMounted) {
           setGatewayError("Unable to load gateways");
@@ -199,9 +221,7 @@ export default function AppLayout() {
       const updated = Array.isArray(data?.gateways)
         ? data.gateways
         : [...gateways, { name, imei }];
-      const merged = mergeGateways(updated, []);
-      setGateways(merged);
-      localStorage.setItem("sidebarAddedGateways", JSON.stringify(merged));
+      setGateways(mergeGateways(updated));
       closeAddGatewayModal();
     } catch (_error) {
       alert("Unable to add gateway");
@@ -223,6 +243,9 @@ export default function AppLayout() {
       }
 
       localStorage.setItem("selectedGatewayImei", gateway.imei);
+      if (isMobileViewport) {
+        setIsSidebarOpen(false);
+      }
       navigate("/mushdash", {
         state: {
           gatewayImei: gateway.imei,
@@ -240,6 +263,11 @@ export default function AppLayout() {
     if (isGateRoute) {
       event.preventDefault();
       setIsGatewayMenuOpen((prev) => !prev);
+      return;
+    }
+
+    if (isMobileViewport) {
+      setIsSidebarOpen(false);
     }
   };
 
@@ -249,6 +277,7 @@ export default function AppLayout() {
     localStorage.removeItem("loggedInEmail");
     localStorage.removeItem("loggedInUsername");
     localStorage.removeItem("selectedGatewayImei");
+    localStorage.removeItem("sidebarAddedGateways");
     navigate("/");
   };
 
@@ -385,6 +414,14 @@ export default function AppLayout() {
       </header>
 
       <div className="app-body">
+        {isMobileViewport && isSidebarOpen && (
+          <button
+            type="button"
+            className="app-sidebar-backdrop"
+            onClick={() => setIsSidebarOpen(false)}
+            aria-label="Close sidebar"
+          />
+        )}
         <aside className="app-sidebar">
           <h2 className="app-brand">{isSidebarOpen ? "FMB Dash" : "FMB"}</h2>
           {isSidebarOpen && (
@@ -394,6 +431,7 @@ export default function AppLayout() {
               className={({ isActive }) =>
                 isActive ? "app-nav-link app-nav-link-active" : "app-nav-link"
               }
+              onClick={() => isMobileViewport && setIsSidebarOpen(false)}
             >
               Home
             </NavLink>
@@ -446,6 +484,7 @@ export default function AppLayout() {
               className={({ isActive }) =>
                 isActive ? "app-nav-link app-nav-link-active" : "app-nav-link"
               }
+              onClick={() => isMobileViewport && setIsSidebarOpen(false)}
             >
               Mushrooms
             </NavLink>
@@ -454,6 +493,7 @@ export default function AppLayout() {
               className={({ isActive }) =>
                 isActive ? "app-nav-link app-nav-link-active" : "app-nav-link"
               }
+              onClick={() => isMobileViewport && setIsSidebarOpen(false)}
             >
               Reports
             </NavLink>
