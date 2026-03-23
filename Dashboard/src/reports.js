@@ -7,7 +7,6 @@ export default function Reports() {
   const [loadingGateways, setLoadingGateways] = useState(false);
   const [gatewayError, setGatewayError] = useState("");
   const [selectedGatewayImei, setSelectedGatewayImei] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState("");
   const [reportRows, setReportRows] = useState([]);

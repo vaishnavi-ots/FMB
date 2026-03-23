@@ -9,11 +9,11 @@ const normalizeGateway = (gateway) => {
   return { ...gateway, imei, name };
 };
 
-const mergeGateways = (backendGateways, localGateways) => {
+const mergeGateways = (backendGateways) => {
   const merged = [];
   const seenImeis = new Set();
 
-  [...backendGateways, ...localGateways].forEach((gateway) => {
+  backendGateways.forEach((gateway) => {
     const normalized = normalizeGateway(gateway);
     if (!normalized.imei || seenImeis.has(normalized.imei)) {
       return;
@@ -72,7 +72,7 @@ export default function Gate() {
     let isMounted = true;
 
     if (stateGateways) {
-      setGateways(mergeGateways(stateGateways, []));
+      setGateways(mergeGateways(stateGateways));
       setLoading(false);
       return () => {
         isMounted = false;
@@ -97,12 +97,7 @@ export default function Gate() {
         }
 
         const backendGateways = Array.isArray(data?.gateways) ? data.gateways : [];
-        const localGateways = JSON.parse(
-          localStorage.getItem("sidebarAddedGateways") || "[]",
-        );
-        const merged = mergeGateways(backendGateways, localGateways);
-
-        setGateways(merged);
+        setGateways(mergeGateways(backendGateways));
       } catch (_err) {
         if (isMounted) {
           setError("Unable to load gateways");
