@@ -10,9 +10,15 @@ body, html {
 :root {
   --context-menu-x: 0px;
   --context-menu-y: 0px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --topbar-height: 72px;
+  --mobile-topbar-height: 64px;
 }
 #root {
-  height: 100%;
+  min-height: 100%;
 }
 * {
   box-sizing: border-box;
@@ -21,16 +27,18 @@ body, html {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
 .app-shell-sensors-route {
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 .app-body {
   display: flex;
   flex: 1;
-  height: calc(100vh - 72px);
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
   min-height: 0;
   overflow: hidden;
   position: relative;
@@ -47,7 +55,7 @@ body, html {
   flex-direction: column;
   gap: 20px;
   position: relative;
-  height: calc(100vh - 72px);
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
   box-shadow: inset 5px 5px 10px #00000029, inset -5px -5px 10px #000000b3;
   transition: width 0.25s ease, padding 0.25s ease;
 }
@@ -179,14 +187,14 @@ body, html {
 }
 .app-topbar {
   flex-shrink: 0;
-  height: 72px;
+  min-height: calc(var(--topbar-height) + var(--safe-top));
   background: linear-gradient(to top left, #ffc3c3, #c8e6c9);
   border-bottom: 1px solid #c7d3c0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 24px;
+  padding: var(--safe-top) calc(24px + var(--safe-right)) 0 calc(24px + var(--safe-left));
   box-shadow: inset 5px 5px 10px #00000029, inset -5px -5px 10px #000000b3;
 }
 .app-sidebar-toggle-btn {
@@ -292,13 +300,13 @@ body, html {
 .app-content .mushdash-container,
 .app-content .mushroom-dashboard,
 .app-content .room-dashboard {
-  min-height: calc(100vh - 72px);
+  min-height: calc(100dvh - var(--topbar-height) - var(--safe-top));
 }
 .app-content-gate-route {
   overflow: hidden;
 }
 .app-content-gate-route .room-dashboard {
-  height: calc(100vh - 72px);
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
   min-height: 0;
   overflow-y: auto;
 }
@@ -306,7 +314,7 @@ body, html {
   overflow: hidden;
 }
 .app-content-sensors-route .room-dashboard {
-  height: calc(100vh - 72px);
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
   min-height: 0;
   overflow-y: auto;
 }
@@ -314,7 +322,7 @@ body, html {
   overflow: hidden;
 }
 .app-content-mushdash-route .mushroom-dashboard {
-  height: calc(100vh - 72px);
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
   min-height: 0;
   overflow: hidden;
 }
@@ -323,13 +331,14 @@ body, html {
   overflow-y: auto;
 }
 .app-content .mushdash-container {
-  height: calc(100vh - 72px);
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
   min-height: 0;
   overflow-y: hidden;
 }
 .app-container {
   min-height: 100vh;          /* dynamic height */
-  width: 100vw;
+  min-height: 100dvh;
+  width: 100%;
   padding: 40px;
   display: flex;
   justify-content: center;
@@ -546,6 +555,7 @@ body, html {
   font-family: Poppins, sans-serif;
   background: linear-gradient(to bottom right, #ffc3c3, #c8e6c9);
   min-height: 100vh;
+  min-height: 100dvh;
   height: auto;
   overflow-y: auto;
   display: flex;
@@ -653,13 +663,14 @@ body, html {
 }
 .room-dashboard {
   min-height: 100vh;
+  min-height: 100dvh;
   height: auto;
   overflow-y: auto;
   background: linear-gradient(to bottom right, #ffc3c3, #c8e6c9);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 21px;
+  padding: calc(21px + var(--safe-top)) calc(21px + var(--safe-right)) calc(21px + var(--safe-bottom)) calc(21px + var(--safe-left));
   font-family: "Poppins", sans-serif;
   position: relative;
 }
@@ -766,8 +777,8 @@ select, input[type="date"], input[type="text"] {
 }
 .floating-back {
   position: fixed;
-  bottom: 30px;
-  right: 40px;
+  bottom: calc(30px + var(--safe-bottom));
+  right: calc(40px + var(--safe-right));
   background: linear-gradient(to right, #f06292, #ab47bc);
   border: none;
   color: white;
@@ -784,8 +795,8 @@ select, input[type="date"], input[type="text"] {
 }
 .button-group {
   position: fixed;
-  bottom: 30px;
-  right: 1vw;
+  bottom: calc(30px + var(--safe-bottom));
+  right: calc(16px + var(--safe-right));
   display: grid;
   gap: 15px;
 }
@@ -878,8 +889,8 @@ select, input[type="date"], input[type="text"] {
 .bubble-bg {
   position: absolute;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   pointer-events: none;
   z-index: 1;
@@ -987,12 +998,12 @@ select, input[type="date"], input[type="text"] {
 /* Mobile */
 @media (max-width: 768px) {
     .app-body {
-      height: calc(100vh - 64px);
+      height: calc(100dvh - var(--mobile-topbar-height) - var(--safe-top));
     }
     .app-sidebar-backdrop {
       display: block;
       position: fixed;
-      top: 64px;
+      top: calc(var(--mobile-topbar-height) + var(--safe-top));
       left: 0;
       right: 0;
       bottom: 0;
@@ -1002,12 +1013,12 @@ select, input[type="date"], input[type="text"] {
     }
     .app-sidebar {
       position: fixed;
-      top: 64px;
+      top: calc(var(--mobile-topbar-height) + var(--safe-top));
       left: 0;
       width: min(82vw, 300px);
       max-width: 300px;
-      height: calc(100vh - 64px);
-      padding: 14px;
+      height: calc(100dvh - var(--mobile-topbar-height) - var(--safe-top));
+      padding: 14px 14px calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
       gap: 12px;
       z-index: 20;
       transform: translateX(0);
@@ -1028,8 +1039,8 @@ select, input[type="date"], input[type="text"] {
       min-height: 0;
     }
     .app-topbar {
-      padding: 0 14px;
-      height: 64px;
+      min-height: calc(var(--mobile-topbar-height) + var(--safe-top));
+      padding: var(--safe-top) calc(14px + var(--safe-right)) 0 calc(14px + var(--safe-left));
     }
     .login-container {
         width: 80vw;
