@@ -9,6 +9,7 @@ const PAGE_TITLES = {
   "/mushdash": "Mushroom Dashboard",
   "/sensors": "Sensor Details",
   "/reports": "Reports",
+  "/graphs": "Graphs",
 };
 
 const PAGE_THEME_CLASS = {
@@ -17,6 +18,7 @@ const PAGE_THEME_CLASS = {
   "/mushdash": "app-theme-main",
   "/sensors": "app-theme-main",
   "/reports": "app-theme-main",
+  "/graphs": "app-theme-main",
 };
 
 const toBoolean = (value) => {
@@ -61,6 +63,8 @@ export default function AppLayout() {
   const isGateRoute = location.pathname === "/gate";
   const isSensorsRoute = location.pathname === "/sensors";
   const isMushdashRoute = location.pathname === "/mushdash";
+  const isReportsRoute = location.pathname === "/reports";
+  const isGraphsRoute = location.pathname === "/graphs";
   const sensorPageTitle = location.state?.sensor?.sensor
     ? `🍄 ${location.state.sensor.sensor} Configuration`
     : "Sensor Details";
@@ -381,6 +385,8 @@ export default function AppLayout() {
       } ${isGateRoute ? "app-shell-gate-route" : ""} ${
         isSensorsRoute ? "app-shell-sensors-route" : ""
       } ${isMushdashRoute ? "app-shell-mushdash-route" : ""
+      } ${isReportsRoute ? "app-shell-reports-route" : ""
+      } ${isGraphsRoute ? "app-shell-graphs-route" : ""
       }`}
     >
       <header className="app-topbar">
@@ -489,6 +495,15 @@ export default function AppLayout() {
               Mushrooms
             </NavLink>
             <NavLink
+              to="/graphs"
+              className={({ isActive }) =>
+                isActive ? "app-nav-link app-nav-link-active" : "app-nav-link"
+              }
+              onClick={() => isMobileViewport && setIsSidebarOpen(false)}
+            >
+              Graphs
+            </NavLink>
+            <NavLink
               to="/reports"
               className={({ isActive }) =>
                 isActive ? "app-nav-link app-nav-link-active" : "app-nav-link"
@@ -512,6 +527,8 @@ export default function AppLayout() {
           className={`app-content ${isGateRoute ? "app-content-gate-route" : ""} ${
             isSensorsRoute ? "app-content-sensors-route" : ""
           } ${isMushdashRoute ? "app-content-mushdash-route" : ""
+          } ${isReportsRoute ? "app-content-reports-route" : ""
+          } ${isGraphsRoute ? "app-content-graphs-route" : ""
           }`}
         >
           <Outlet />
