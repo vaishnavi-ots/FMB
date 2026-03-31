@@ -134,6 +134,12 @@ body, html {
 .app-shell-sensors-route .app-nav {
   overflow-y: hidden;
 }
+.app-shell-reports-route .app-nav {
+  overflow-y: hidden;
+}
+.app-shell-graphs-route .app-nav {
+  overflow-y: hidden;
+}
 .app-shell-gate-route .app-gateway-list {
   max-height: 280px;
   overflow-y: auto;
@@ -334,6 +340,22 @@ body, html {
   height: calc(100dvh - var(--topbar-height) - var(--safe-top));
   min-height: 0;
   overflow-y: hidden;
+}
+.app-content-reports-route {
+  overflow: hidden;
+}
+.app-content-reports-route .reports-page {
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
+  min-height: 0;
+  overflow-y: auto;
+}
+.app-content-graphs-route {
+  overflow: hidden;
+}
+.app-content-graphs-route .graphs-page {
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top));
+  min-height: 0;
+  overflow-y: auto;
 }
 .app-container {
   min-height: 100vh;          /* dynamic height */
@@ -969,6 +991,155 @@ select, input[type="date"], input[type="text"] {
   margin-top: 20px;
   width: 85%;
 }
+.graphs-page {
+  min-height: 100%;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: linear-gradient(to bottom right, #ffc3c3, #c8e6c9);
+}
+.reports-page {
+  height: 100%;
+  min-height: 100%;
+  padding: 16px;
+  background: linear-gradient(to bottom right, #ffc3c3, #c8e6c9);
+}
+.graphs-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.graphs-control {
+  display: grid;
+  gap: 8px;
+}
+.graphs-control label {
+  font-weight: 700;
+  color: #314434;
+}
+.graphs-control select {
+  width: 100%;
+}
+.graphs-error,
+.graph-empty-message {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 5px 5px 10px #00000029, inset -5px -5px 10px #ffffff99;
+  font-weight: 600;
+}
+.graphs-error {
+  color: #b00020;
+}
+.graph-panel {
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: inset 5px 5px 10px #00000029, inset -5px -5px 10px #ffffff99;
+  backdrop-filter: blur(6px);
+}
+.graph-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.graph-panel-header h2,
+.graph-panel-header p {
+  margin: 0;
+}
+.graph-panel-header {
+  display: grid;
+  gap: 4px;
+}
+.graph-panel-header p {
+  color: #48594a;
+}
+.graph-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.graph-scroll-wrap {
+  overflow-x: auto;
+}
+.graph-card-bg {
+  fill: rgba(255, 255, 255, 0.25);
+}
+.graph-grid-line {
+  stroke: rgba(59, 73, 60, 0.18);
+  stroke-width: 1;
+}
+.graph-grid-line-light {
+  stroke: rgba(59, 73, 60, 0.1);
+  stroke-width: 1;
+}
+.graph-axis-label {
+  fill: #314434;
+  font-size: 12px;
+  font-weight: 600;
+}
+.graph-stage-line {
+  fill: none;
+  stroke: #5e35b1;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.graph-stage-point {
+  fill: #5e35b1;
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+.graph-stage-bar {
+  fill: #8e24aa;
+}
+.graph-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 12px;
+  color: #314434;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.graph-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.graph-legend-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.graph-legend-swatch-stage {
+  background: #5e35b1;
+}
+.graph-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.graph-summary-card {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 24px rgba(49, 68, 52, 0.08);
+  display: grid;
+  gap: 4px;
+}
+.graph-summary-card span {
+  color: #5c6d5f;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.graph-summary-card strong {
+  color: #203124;
+  font-size: 1rem;
+}
 /* Tablet */
 @media (max-width: 992px) {
   .app-sidebar {
@@ -993,6 +1164,9 @@ select, input[type="date"], input[type="text"] {
   }
   .gate-left-column {
     min-height: auto;
+  }
+  .graphs-page {
+    padding: 18px;
   }
 }
 /* Mobile */
@@ -1061,5 +1235,8 @@ select, input[type="date"], input[type="text"] {
     }
   .gateway-card {
     width: 100%;
+  }
+  .graphs-page {
+    padding: 14px;
   }
 }
