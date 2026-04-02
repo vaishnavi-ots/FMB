@@ -360,8 +360,6 @@ app.post("/api/getreports", (req, res) => {
   const reports = sensors.map((sensor) => {
     const roomName = sensor.sensor || "";
     const config = roomName ? sensorConfigs[roomName] : null;
-
-    // Only include data saved on the selected date
     const hasData = Boolean(config && config.savedDate === date);
     const picked = hasData ? config : null;
 
@@ -384,6 +382,37 @@ app.post("/api/getreports", (req, res) => {
     gatewayImei,
     date,
     reports,
+  });
+});
+
+app.post("/api/graphdata", (req, res) => {
+  const imei = String(req.body?.imei || "").trim();
+  const room = String(req.body?.room || "").trim();
+
+  if (!imei || !room) {
+    return res.status(400).json({
+      success: false,
+      message: "imei and room are required",
+    });
+  }
+
+  const sensors = gatewaySensorAssignments[imei] || [];
+  const sensor = sensors.find(
+    (entry) => String(entry?.sensor || "").trim() === room,
+  );
+
+  if (!sensor) {
+    return res.status(404).json({
+      success: false,
+      message: "Room not found for this gateway",
+    });
+  }
+
+  return res.json({
+    success: true,
+    imei,
+    room,
+    points: [],
   });
 });
 
