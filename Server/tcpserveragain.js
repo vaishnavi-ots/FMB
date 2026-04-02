@@ -5,6 +5,7 @@ import {
 } from "./lib/fmb225parser.js";
 import { createServer } from "net";
 import { MongoClient } from "mongodb";
+import { time } from "console";
 
 // const client = new MongoClient("mongodb://127.0.0.1:26045/");
 const client = new MongoClient("mongodb://testserv.ortusolis.in:26045/");
@@ -143,11 +144,19 @@ server.on("connection", function (sock) {
               parsedModbus.modbus.address,
             );
 
+            const unixTimestampInSeconds = Math.floor(Date.now() / 1000);
+            const dateObject = new Date(unixTimestampInSeconds * 1000);
+            const istTime = dateObject.toLocaleString("en-IN", {
+              timeZone: "Asia/Kolkata",
+            });
+
             var datjson = {
               imei: sock.id,
               address: parsedModbus.modbus.address,
               humidity: parsedModbus.env.temperature_c,
               temperature: parsedModbus.env.humidity_percent,
+              timestamp: unixTimestampInSeconds,
+              datetime: istTime,
             };
 
             const query = await client
@@ -169,13 +178,19 @@ server.on("connection", function (sock) {
               parsedModbus.env.co2_ppm,
               parsedModbus.modbus.address,
             );
-
+            const unixTimestampInSeconds = Math.floor(Date.now() / 1000);
+            const dateObject = new Date(unixTimestampInSeconds * 1000);
+            const istTime = dateObject.toLocaleString("en-IN", {
+              timeZone: "Asia/Kolkata",
+            });
             var datjson = {
               imei: sock.id,
               address: parsedModbus.modbus.address,
               humidity: parsedModbus.env.temperature_c,
               temperature: parsedModbus.env.humidity_percent,
               co2: parsedModbus.env.co2_ppm,
+              timestamp: unixTimestampInSeconds,
+              datetime: istTime,
             };
 
             const query = await client

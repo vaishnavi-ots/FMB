@@ -458,6 +458,34 @@ app.post("/api/getreports", async (req, res) => {
   }
 });
 
+app.post("/api/graphdata", async (req, res) => {
+  const data = await client
+    .db("FMB")
+    .collection("GatewayConfigs")
+    .findOne({ imei: req.body.imei });
+
+  const result = data.devices.find((obj) => obj.name === req.body.name);
+  const unixTimestamp = Math.floor(new Date(req.body.date).getTime() / 1000);
+  const nextDayUnixTimestamp = unixTimestamp + 24 * 60 * 60;
+  const query = await client
+    .db("FMB")
+    .collection("data")
+    .find({
+      address: result.address,
+      imei: req.body.imei,
+      timestamp: { $gte: unixTimestamp, $lte: nextDayUnixTimestamp },
+    })
+    .project({ _id: 0, imei: 0, address: 0, timestamp: 0 })
+    .toArray();
+
+  res.json({
+    success: true,
+    imei: req.body.imei,
+    name: req.body.name,
+    points: query,
+  });
+});
+
 app.listen(8888, () => {
   console.log("Server running on http://localhost:8888");
 });
