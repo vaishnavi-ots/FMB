@@ -67,7 +67,7 @@ const toDateLabel = (entry, index) => {
 };
 
 const toTimeLabel = (value, index) => {
-  const parsed = new Date(value);
+  const parsed = toEnvironmentDate(value);
   if (Number.isNaN(parsed.getTime())) {
     return `Point ${index + 1}`;
   }
@@ -77,6 +77,61 @@ const toTimeLabel = (value, index) => {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+  });
+};
+
+const toEnvironmentDate = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) {
+    return new Date(NaN);
+  }
+
+  const direct = new Date(raw);
+  if (!Number.isNaN(direct.getTime())) {
+    return direct;
+  }
+
+  const match = raw.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4}),\s*(\d{1,2}):(\d{2}):(\d{2})\s*([ap]m)$/i,
+  );
+
+  if (!match) {
+    return new Date(NaN);
+  }
+
+  const [, month, day, year, hourValue, minute, second, meridiem] = match;
+  let hours = Number(hourValue);
+
+  if (meridiem.toLowerCase() === "pm" && hours !== 12) {
+    hours += 12;
+  } else if (meridiem.toLowerCase() === "am" && hours === 12) {
+    hours = 0;
+  }
+
+  return new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day),
+    hours,
+    Number(minute),
+    Number(second),
+  );
+};
+
+const formatRequestDate = (value) => {
+  if (!value) {
+    return "";
+  }
+
+  const parsed = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) {
+    return value;
+  }
+
+  return parsed.toLocaleDateString("en-US", {
+    month: "numeric",
+    day: "numeric",
+    year: "numeric",
   });
 };
 
@@ -94,8 +149,12 @@ const ConsolidatedReportsChart = ({ data }) => {
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const slotWidth = plotWidth / Math.max(data.length, 1);
-  const maxMetricValue = Math.max(
-    ...data.flatMap((entry) => [entry.dailyHarvest, entry.totalHarvest, entry.substrate]),
+  const weightMetrics = [
+    { key: "dailyHarvest", label: "Daily Harvest", color: "#f06292", offset: -12 },
+    { key: "totalHarvest", label: "Total Harvest", color: "#43a047", offset: 12 },
+  ];
+  const maxWeightValue = Math.max(
+    ...data.flatMap((entry) => weightMetrics.map((metric) => entry[metric.key])),
     1,
   );
   const stageLinePoints = data.map((entry, index) => {
@@ -110,16 +169,7 @@ const ConsolidatedReportsChart = ({ data }) => {
     };
   });
   const barWidth = Math.max(10, Math.min(18, slotWidth * 0.16));
-  const barOffset = barWidth + 6;
-  const stagePath = stageLinePoints
-    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
-    .join(" ");
-  const metricTicks = Array.from({ length: 5 }, (_, index) => (index / 4) * maxMetricValue);
-  const metrics = [
-    { key: "dailyHarvest", label: "Daily Harvest", color: "#f06292", offset: -barOffset },
-    { key: "totalHarvest", label: "Total Harvest", color: "#43a047", offset: 0 },
-    { key: "substrate", label: "Total Substrate", color: "#1e88e5", offset: barOffset },
-  ];
+  const weightTicks = Array.from({ length: 5 }, (_, index) => (index / 4) * maxWeightValue);
 
   return (
     <div className="graph-scroll-wrap">
@@ -143,11 +193,11 @@ const ConsolidatedReportsChart = ({ data }) => {
           );
         })}
 
-        {metricTicks.map((tick) => {
-          const y = top + plotHeight - (tick / maxMetricValue) * plotHeight;
+        {weightTicks.map((tick) => {
+          const y = top + plotHeight - (tick / maxWeightValue) * plotHeight;
           return (
             <text
-              key={`metric-${tick}`}
+              key={`weight-${tick}`}
               x={width - right + 10}
               y={y + 4}
               textAnchor="start"
@@ -178,10 +228,10 @@ const ConsolidatedReportsChart = ({ data }) => {
           </g>
         ))}
 
-        {metrics.map((metric) =>
+        {weightMetrics.map((metric) =>
           stageLinePoints.map((point) => {
             const value = point[metric.key];
-            const barHeight = (value / maxMetricValue) * plotHeight;
+            const barHeight = (value / maxWeightValue) * plotHeight;
             const x = point.x + metric.offset - barWidth / 2;
             const y = top + plotHeight - barHeight;
 
@@ -202,8 +252,6 @@ const ConsolidatedReportsChart = ({ data }) => {
           }),
         )}
 
-        <path d={stagePath} className="graph-stage-line" />
-
         {stageLinePoints.map((point) => (
           <g key={`${point.index}-stage`}>
             <circle cx={point.x} cy={point.y} r="5.5" className="graph-stage-point" />
@@ -217,7 +265,7 @@ const ConsolidatedReportsChart = ({ data }) => {
           <span className="graph-legend-swatch graph-legend-swatch-stage" />
           Stage
         </span>
-        {metrics.map((metric) => (
+        {weightMetrics.map((metric) => (
           <span key={metric.key} className="graph-legend-item">
             <span
               className="graph-legend-swatch"
@@ -245,32 +293,45 @@ const EnvironmentChart = ({ data }) => {
   const plotWidth = width - left - right;
   const plotHeight = height - top - bottom;
   const slotWidth = plotWidth / Math.max(data.length - 1, 1);
-  const metrics = [
+  const primaryMetrics = [
     { key: "temperature", label: "Temperature", color: "#ef6c00", unit: "C" },
     { key: "humidity", label: "Humidity", color: "#00897b", unit: "%" },
-    { key: "co2", label: "CO2", color: "#3949ab", unit: "ppm" },
   ];
-  const allValues = data.flatMap((entry) =>
-    metrics
+  const secondaryMetric = { key: "co2", label: "CO2", color: "#3949ab", unit: "ppm" };
+  const primaryValues = data.flatMap((entry) =>
+    primaryMetrics
       .map((metric) => parseMetric(entry[metric.key]))
       .filter((value) => Number.isFinite(value)),
   );
-  const minValue = allValues.length > 0 ? Math.min(...allValues) : 0;
-  const maxValue = allValues.length > 0 ? Math.max(...allValues) : 1;
-  const range = maxValue - minValue || 1;
-  const ticks = Array.from({ length: 5 }, (_, index) => minValue + (index / 4) * range);
+  const secondaryValues = data
+    .map((entry) => parseMetric(entry[secondaryMetric.key]))
+    .filter((value) => Number.isFinite(value));
+  const primaryMinValue = primaryValues.length > 0 ? Math.min(...primaryValues) : 0;
+  const primaryMaxValue = primaryValues.length > 0 ? Math.max(...primaryValues) : 1;
+  const primaryRange = primaryMaxValue - primaryMinValue || 1;
+  const primaryTicks = Array.from(
+    { length: 5 },
+    (_, index) => primaryMinValue + (index / 4) * primaryRange,
+  );
+  const secondaryMinValue = secondaryValues.length > 0 ? Math.min(...secondaryValues) : 0;
+  const secondaryMaxValue = secondaryValues.length > 0 ? Math.max(...secondaryValues) : 1;
+  const secondaryRange = secondaryMaxValue - secondaryMinValue || 1;
+  const secondaryTicks = Array.from(
+    { length: 5 },
+    (_, index) => secondaryMinValue + (index / 4) * secondaryRange,
+  );
 
-  const metricLines = metrics.map((metric) => {
+  const primaryLines = primaryMetrics.map((metric) => {
     const points = data.map((entry, index) => {
       const value = parseMetric(entry[metric.key]);
       const x = left + index * slotWidth;
-      const y = top + plotHeight - ((value - minValue) / range) * plotHeight;
+      const y =
+        top + plotHeight - ((value - primaryMinValue) / primaryRange) * plotHeight;
 
       return {
         x,
         y,
         value,
-        label: entry.label,
       };
     });
 
@@ -283,6 +344,25 @@ const EnvironmentChart = ({ data }) => {
     };
   });
 
+  const secondaryLine = {
+    ...secondaryMetric,
+    points: data.map((entry, index) => {
+      const value = parseMetric(entry[secondaryMetric.key]);
+      const x = left + index * slotWidth;
+      const y =
+        top + plotHeight - ((value - secondaryMinValue) / secondaryRange) * plotHeight;
+
+      return {
+        x,
+        y,
+        value,
+      };
+    }),
+  };
+  secondaryLine.path = secondaryLine.points
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
+
   return (
     <div className="graph-scroll-wrap">
       <svg
@@ -293,8 +373,8 @@ const EnvironmentChart = ({ data }) => {
       >
         <rect x="0" y="0" width={width} height={height} rx="18" className="graph-card-bg" />
 
-        {ticks.map((tick) => {
-          const y = top + plotHeight - ((tick - minValue) / range) * plotHeight;
+        {primaryTicks.map((tick) => {
+          const y = top + plotHeight - ((tick - primaryMinValue) / primaryRange) * plotHeight;
           return (
             <g key={`tick-${tick}`}>
               <line x1={left} y1={y} x2={width - right} y2={y} className="graph-grid-line" />
@@ -302,6 +382,22 @@ const EnvironmentChart = ({ data }) => {
                 {formatMetric(tick)}
               </text>
             </g>
+          );
+        })}
+
+        {secondaryTicks.map((tick) => {
+          const y =
+            top + plotHeight - ((tick - secondaryMinValue) / secondaryRange) * plotHeight;
+          return (
+            <text
+              key={`secondary-tick-${tick}`}
+              x={width - right + 10}
+              y={y + 4}
+              textAnchor="start"
+              className="graph-axis-label"
+            >
+              {formatMetric(tick)}
+            </text>
           );
         })}
 
@@ -323,7 +419,7 @@ const EnvironmentChart = ({ data }) => {
           );
         })}
 
-        {metricLines.map((metric) => (
+        {primaryLines.map((metric) => (
           <g key={metric.key}>
             <path
               d={metric.path}
@@ -341,10 +437,27 @@ const EnvironmentChart = ({ data }) => {
             ))}
           </g>
         ))}
+
+        <g key={secondaryLine.key}>
+          <path
+            d={secondaryLine.path}
+            fill="none"
+            stroke={secondaryLine.color}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {secondaryLine.points.map((point, index) => (
+            <g key={`${secondaryLine.key}-${index}`}>
+              <circle cx={point.x} cy={point.y} r="5" fill={secondaryLine.color} />
+              <title>{`${secondaryLine.label}: ${formatMetric(point.value)} ${secondaryLine.unit}`}</title>
+            </g>
+          ))}
+        </g>
       </svg>
 
       <div className="graph-legend">
-        {metricLines.map((metric) => (
+        {[...primaryMetrics, secondaryMetric].map((metric) => (
           <span key={metric.key} className="graph-legend-item">
             <span className="graph-legend-swatch" style={{ backgroundColor: metric.color }} />
             {metric.label}
@@ -572,8 +685,8 @@ export default function Graphs() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             imei: selectedGatewayImei,
-            room: selectedSensorName,
-            date: selectedGraphDate,
+            name: selectedSensorName,
+            date: formatRequestDate(selectedGraphDate),
           }),
         });
         const data = await response.json();
@@ -667,13 +780,27 @@ export default function Graphs() {
   }, [selectedSensorReports]);
 
   const environmentTimeline = useMemo(() => {
-    return environmentReadings.map((entry, index) => ({
-      ...entry,
-      label: toTimeLabel(entry.savedAt, index),
-      temperature: parseMetric(entry.temperature),
-      humidity: parseMetric(entry.humidity),
-      co2: parseMetric(entry.co2),
-    }));
+    return environmentReadings
+      .map((entry) => ({
+        ...entry,
+        _parsedDate: toEnvironmentDate(entry.datetime || entry.savedAt),
+        temperature: parseMetric(entry.temperature),
+        humidity: parseMetric(entry.humidity),
+        co2: parseMetric(entry.co2),
+      }))
+      .sort((a, b) => {
+        const aTime = a._parsedDate.getTime();
+        const bTime = b._parsedDate.getTime();
+
+        if (Number.isNaN(aTime) && Number.isNaN(bTime)) return 0;
+        if (Number.isNaN(aTime)) return 1;
+        if (Number.isNaN(bTime)) return -1;
+        return aTime - bTime;
+      })
+      .map((entry, index) => ({
+        ...entry,
+        label: toTimeLabel(entry.datetime || entry.savedAt, index),
+      }));
   }, [environmentReadings]);
 
   return (
