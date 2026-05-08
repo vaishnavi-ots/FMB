@@ -282,7 +282,7 @@ app.post("/api/sensors/by-gateway", async (req, res) => {
         .collection("data")
         .find({ imei: req.body.imei, address: data.devices[i].address })
         .sort({ _id: -1 })
-        .project({ _id: 0, imei: 0, address: 0 })
+        .project({ _id: 0, imei: 0, address: 0, timestamp: 0, datetime: 0 })
         .limit(1)
         .toArray();
 
