@@ -1,7 +1,7 @@
 import {
   parseAvlData as _parseAvlData,
   bigtolittlejson as _bigtolittlejson,
-} from "../lib/fmb225parser.js";
+} from "./lib/fmb225parser.js";
 import { createServer } from "net";
 const port = 1794;
 const host = "127.0.0.1";
